@@ -13,14 +13,14 @@
     <main>
       <header>
         <button id="settings" aria-label="Settings">☰</button
-        ><strong>Baseball<span>Life</span></strong
+        ><button id="hub">Practice Hub ▾</button
         ><button id="stats">Stats</button>
       </header>
       <section id="score"></section>
       <article>
         <small id="type">FIELDING PRACTICE</small><time>0.00s</time
         ><canvas width="960" height="765"></canvas>
-        <div id="meter" hidden><i></i></div>
+        <div id="meter" hidden><i id="needle"></i></div>
         <b id="msg">Move the yellow-ringed player</b>
       </article>
       <footer>
@@ -89,6 +89,21 @@
         <button id="clear">Clear stats</button> <button>Return</button>
       </form>
     </dialog>
-    <script type="module" src="./main.ts"></script>
+    <dialog id="modes">
+      <h2>Baseball Life · 0.4</h2>
+      <form method="dialog">
+        <button onclick="location.search = '?fielding'">Fielding</button>
+        <button class="on" onclick="location.search = '?batting'">
+          Batting
+        </button>
+        <button>Back</button>
+      </form>
+    </dialog>
+    <script type="module">
+      document.querySelector("#hub").onclick = () =>
+        document.querySelector("#modes").showModal();
+      if (location.search === "?batting") import("./batting.mjs");
+      else import("./main.ts");
+    </script>
   </body>
 </html>
