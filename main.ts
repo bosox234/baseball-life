@@ -92,8 +92,8 @@ function sync() {
     ? "Paused"
     : ready
       ? grove
-        ? "Tap the grass to move your fielder"
-        : "Move with the stick or tap the field"
+        ? "Swipe the trackpad or tap the grass"
+        : "Swipe the trackpad or tap the field"
       : grove && guide && g.state === "field"
         ? "Run to the white ring"
         : grove && guide && hold
@@ -238,26 +238,37 @@ function direction(x: number, y: number): [number, number] {
     x * Math.sin(a) - y * Math.cos(a),
   ];
 }
-function steer(e: PointerEvent) {
-  if (!joy.hasPointerCapture(e.pointerId) || blocked()) return;
-  const r = joy.getBoundingClientRect(),
-    x = e.clientX - r.left - r.width / 2,
-    y = e.clientY - r.top - r.height / 2,
-    m = r.width * 0.28,
-    d = Math.max(m, Math.hypot(x, y));
-  g.axis = direction(x / d, y / d);
-  g.target = undefined;
-  stick.style.transform =
-    "translate(" + (x * m) / d + "px," + (y * m) / d + "px)";
-}
+let touch: { id: number; x: number; y: number } | undefined;
+joy.setAttribute("aria-label", "Swipe to move your fielder");
 joy.onpointerdown = (e) => {
+  if (touch || blocked()) return;
   joy.setPointerCapture(e.pointerId);
+  touch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  joy.classList.add("tracking");
   steer(e);
 };
+function steer(e: PointerEvent) {
+  if (!touch || touch.id !== e.pointerId || blocked()) return;
+  const r = joy.getBoundingClientRect();
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  touch.x = e.clientX;
+  touch.y = e.clientY;
+  stick.style.left = Math.max(10, Math.min(r.width - 10, e.clientX - r.left)) + "px";
+  stick.style.top = Math.max(10, Math.min(r.height - 10, e.clientY - r.top)) + "px";
+  if ((!dx && !dy) || g.state !== "field") return;
+  const [x, y] = direction(dx, dy);
+  const [px, py] = g.target || g.players[g.pos];
+  const gain = 210 / r.width;
+  g.target = [
+    Math.max(10, Math.min(630, px + x * gain)),
+    Math.max(10, Math.min(500, py + y * gain)),
+  ];
+}
 joy.onpointermove = steer;
-joy.onlostpointercapture = () => {
-  g.axis = [0, 0];
-  stick.style.transform = "";
+joy.onlostpointercapture = (e) => {
+  if (touch?.id !== e.pointerId) return;
+  touch = undefined;
+  joy.classList.remove("tracking");
 };
 const keys = new Set<string>();
 function axis() {
