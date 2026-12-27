@@ -1,8 +1,8 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { bases, clamp, mix, home, dist } from "./physics.ts";
+import { labels, spots, bases, clamp, mix, home, dist } from "./physics.ts";
 const PI = Math.PI;
-export function build(canvas) {
+export function build(canvas, plateMode = false) {
   const context = canvas.getContext("webgl2", {
     alpha: false,
     antialias: true,
@@ -327,6 +327,28 @@ export function build(canvas) {
       box(rail, "#345251", i * 21, 9, 0, 2.1, 18, 2.1);
     for (let y of [6, 15]) box(rail, "#256956", 0, y, 0, 255, 3, 2);
   }
+  // Backstop and the tree line behind the bleachers.
+  for (let i = 0; i < 24; i++)
+    tree(60 + i * 23, 640 + rand() * 75, 60 + rand() * 85);
+  const stop = group(town, 320, 0, 555);
+  for (let i = -4; i <= 4; i++) {
+    box(stop, ink, i * 28, 22, 0, 1.8, 44, 1.8);
+    box(stop, teal, i * 28, 8, 0, 28, 16, 2);
+  }
+  for (let i = 0; i < 6; i++)
+    box(stop, "#70827a", 0, 18 + i * 5, 0, 224, 0.44, 0.44);
+  box(stop, gold, 0, 16, 0, 252, 1, 2.4);
+  for (let i = -2; i <= 2; i++)
+    label(
+      stop,
+      48 * i,
+      8,
+      -1.2,
+      45,
+      12,
+      ["GO TEAM", "FOXES", "MAPLE GROVE", "LITTLE LEAGUE", "FOXES"][i + 2],
+      i % 2 ? ink : "#b64532",
+    ).rotation.y = PI;
   const sign = group(town, 320, 0, -10);
   for (const s of [-1, 1]) box(sign, wood, s * 48, 37, 0, 5, 74, 6);
   box(sign, ink, 0, 55, 0, 137, 51, 8);
@@ -452,11 +474,14 @@ export function build(canvas) {
       root = group(scene),
       body = group(root, 0, 12),
       head = group(body, 0, 17);
-    const cap = runner
-      ? "#d33229"
-      : { Crimson: "#bc2743", Teal: "#087e7e", Navy: "#204da6" }[
-          profile?.uniform
-        ] || "#1158b7";
+    const cap =
+      i === 11
+        ? ink
+        : runner
+          ? "#d33229"
+          : { Crimson: "#bc2743", Teal: "#087e7e", Navy: "#204da6" }[
+              profile?.uniform
+            ] || "#1158b7";
     const skin =
       { Brown: "#ad6340", Light: "#ffce9c", Deep: "#75402d", Tan: "#ce855a" }[
         profile?.complexion
@@ -468,6 +493,47 @@ export function build(canvas) {
     orb(head, cap, 0, 9, 0, 10.4, 7.2, 10.4);
     orb(head, cap, 0, 6, 7, 10, 1.4, 8);
     orb(head, white, 0, 10, 10, 2.2, 2.3, 0.6);
+    if (plateMode && (i === 1 || i === 11)) {
+      const mask = i === 1 ? "#153977" : "#192333";
+      orb(body, mask, 0, 6, 4, 7.7, 8, 3.5);
+      for (const y of [-2, 1, 5]) box(head, mask, 0, y, 9.7, 17, 0.7, 1);
+      for (const x of [-7, 7]) box(head, mask, x, 1, 9.5, 1, 9, 1);
+    }
+    if (plateMode && i === 9) {
+      for (const x of [-9, 9]) orb(head, cap, x, 3, -0.5, 2.4, 5, 5);
+      orb(head, cap, 0, 8, 0, 10.8, 8, 10.9);
+      for (const y of [1, 3]) orb(body, white, 0, y, 0, 7.3, 0.5, 5.5);
+    }
+    if (i !== 11) {
+      const swatch = document.createElement("canvas");
+      swatch.width = 128;
+      swatch.height = 96;
+      const pen = swatch.getContext("2d");
+      pen.fillStyle = "#fffbdf";
+      pen.textAlign = "center";
+      pen.font = "900 87px Arial";
+      pen.fillText(
+        String(
+          (plateMode
+            ? i === (location.search === "?matchpitch" ? 0 : 9)
+            : i === labels.indexOf(profile?.position)) && profile
+            ? profile.number
+            : [18, 2, 33, 14, 23, 7, 8, 12, 17, 9, 10][i],
+        ),
+        64,
+        80,
+        118,
+      );
+      const map = new T.CanvasTexture(swatch);
+      map.colorSpace = T.SRGBColorSpace;
+      const number = new T.Mesh(
+        new T.PlaneGeometry(10, 7.5),
+        new T.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.3 }),
+      );
+      number.position.set(0, 6, -5.7);
+      number.rotation.y = PI;
+      body.add(number);
+    }
     const legs = [],
       arms = [];
     for (const s of [-1, 1]) {
@@ -488,7 +554,17 @@ export function build(canvas) {
     }
     const bat = i === 9 ? group(body, -8, 6, 5) : null;
     if (bat) {
-      box(bat, "#eec58c", 0, 13, 0, 2.8, 27, 3);
+      mesh(
+        bat,
+        new T.CylinderGeometry(1.7, 0.65, 27, 10),
+        "#ffcf84",
+        0,
+        13,
+        0,
+        1,
+        1,
+        1,
+      );
       box(bat, ink, 0, 3, 0, 2, 9, 2);
     }
     return {
@@ -504,7 +580,7 @@ export function build(canvas) {
       angle: runner ? 2.35 : 0,
     };
   }
-  const kids = Array.from({ length: 11 }, (_, i) => kid(i));
+  const kids = Array.from({ length: plateMode ? 12 : 11 }, (_, i) => kid(i));
   for (const kid of kids) {
     kid.root.traverse((m) => (m.castShadow = false));
     const blob = new T.Mesh(
@@ -603,7 +679,7 @@ export function build(canvas) {
       ),
       cam,
     );
-    ray.ray.intersectPlane(grass, target);
+    if (!ray.ray.intersectPlane(grass, target)) return [NaN, NaN];
     return [clamp(target.x, 0, 640), clamp(target.z, 0, 510)];
   }
   let last = 0,
@@ -614,6 +690,8 @@ export function build(canvas) {
     oldWidth = 0,
     oldHeight = 0;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let heading = 0,
+    lastCamera = "";
   function draw(g, guide) {
     const now = performance.now(),
       dt = Math.min(0.08, (now - last) / 1000);
@@ -668,6 +746,81 @@ export function build(canvas) {
         ).multiplyScalar(length),
       );
     cam.lookAt(focus);
+    const shoulder = document.body.dataset.camera === "player";
+    const locate = document.getElementById("locate");
+    if (locate) locate.hidden = true;
+    if (shoulder) {
+      const start = spots[g.pos];
+      const baseAngle = Math.atan2(320 - start[0], 462 - start[1]);
+      const throwing = ["hold", "meter", "throw", "relay", "end"].includes(
+        g.state,
+      );
+      const tracking = throwing
+        ? g.outs || g.state === "throw" || g.state === "meter"
+          ? bases[g.base]
+          : bases[g.play.double ? 1 : 0]
+        : g.play.end;
+      const reset = idle || prior !== g || lastCamera !== "player";
+      const desired = throwing
+        ? Math.atan2(tracking[0] - me[0], tracking[1] - me[1])
+        : baseAngle;
+      const diff = desired - heading;
+      heading =
+        reset || reduce
+          ? desired
+          : heading +
+            Math.atan2(Math.sin(diff), Math.cos(diff)) *
+              (1 - Math.exp(-dt * 6));
+      document.body.dataset.heading = String(heading);
+      const sx = Math.sin(heading),
+        sz = Math.cos(heading);
+      const setback = cam.aspect > 1 ? 145 : 118;
+      const rise =
+        g.state === "field" && g.play.kind !== "Grounder"
+          ? Math.min(22, g.height * 0.38)
+          : 0;
+      cam.position.set(
+        me[0] - sx * setback - sz * 13,
+        68,
+        me[1] - sz * setback + sx * 13,
+      );
+      const ahead = idle ? 52 : Math.min(36, Math.max(15, h * 0.04));
+      cam.lookAt(me[0] + sx * ahead, 4 + rise * 0.35, me[1] + sz * ahead);
+      cam.fov = cam.aspect > 1 ? 54 : 62;
+      cam.near = 53;
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+      if (guide && g.state === "field" && locate) {
+        const q = new T.Vector3(g.play.end[0], 1, g.play.end[1]).project(cam);
+        const edgeY = clamp(
+          1 - (2 * (document.querySelector("footer").offsetHeight + 163)) / h,
+          0.08,
+          0.46,
+        );
+        if (
+          dist(me, g.play.end) > 18 &&
+          (Math.abs(q.x) > 0.84 ||
+            q.y < -edgeY ||
+            q.y > 0.69 ||
+            q.z > 1 ||
+            (Math.abs(q.x) < 0.34 && q.y < 0.18))
+        ) {
+          const a =
+            (g.play.end[0] - me[0]) * -sz + (g.play.end[1] - me[1]) * sx;
+          const b = (g.play.end[0] - me[0]) * sx + (g.play.end[1] - me[1]) * sz;
+          locate.textContent = "Run";
+          locate.style.setProperty("--bearing", Math.atan2(a, b) + "rad");
+          locate.hidden = false;
+          locate.style.left = 50 + Math.sign(a) * 31 + "%";
+          locate.style.top = (b > 0 ? 40 : 56) + "%";
+        }
+      }
+    } else {
+      cam.fov = 38;
+      cam.near = 5;
+      cam.updateProjectionMatrix();
+    }
+    lastCamera = document.body.dataset.camera;
     const players = [
       ...g.players,
       t < 0 ? [290, 457] : mix(home, bases[0], r),
@@ -677,11 +830,30 @@ export function build(canvas) {
       const { root, arms, legs, body, head, bat } = k,
         [x, z] = players[i];
       root.visible = i !== 10 || (g.play.double && !g.outs);
+      if (shoulder && i !== g.pos) {
+        const forward =
+          (x - me[0]) * Math.sin(heading) + (z - me[1]) * Math.cos(heading);
+        const across =
+          (x - me[0]) * Math.cos(heading) - (z - me[1]) * Math.sin(heading);
+        if (forward < -10 && Math.abs(across) < 80) root.visible = false;
+      }
       const moving =
         !idle && prior === g && Math.hypot(x - k.x, z - k.z) > 0.025;
-      if (moving) k.angle = Math.atan2(x - k.x, z - k.z);
+      if (
+        shoulder &&
+        i === g.pos &&
+        (idle ||
+          g.state === "hold" ||
+          g.state === "meter" ||
+          g.state === "throw" ||
+          g.state === "end")
+      )
+        k.angle = heading;
+      else if (moving) k.angle = Math.atan2(x - k.x, z - k.z);
       else if (i < 9) k.angle = Math.atan2(target[0] - x, target[1] - z);
       else if (t < 0) k.angle = 1.85;
+      if (shoulder && i === g.pos && !moving && g.state === "field")
+        k.angle = heading;
       k.x = x;
       k.z = z;
       root.position.set(x, 0, z);
@@ -733,6 +905,7 @@ export function build(canvas) {
     });
     prior = g;
     you.position.set(me[0], 0.85, me[1]);
+    arrow.visible = !shoulder;
     arrow.position.set(
       me[0],
       55 + (reduce ? 0 : 2 * Math.sin(now * 0.005)),
@@ -747,6 +920,8 @@ export function build(canvas) {
     coach.scale.setScalar(1 + Math.sin(t * 14) * 0.16);
     tapMark.visible = !!g.target && g.state === "field";
     if (g.target) tapMark.position.set(g.target[0], 1, g.target[1]);
+    ball.scale.setScalar(shoulder ? 3.7 : 6);
+    shadow.scale.setScalar(shoulder ? 0.7 : 1);
     ball.visible = shadow.visible = !idle;
     const pitchProgress = clamp((t + 0.62) / 0.62);
     const lift = t < 0 ? 18 + Math.sin(PI * pitchProgress) * 13 : g.height + 9;
@@ -768,5 +943,216 @@ export function build(canvas) {
     uniforms();
     renderer.render(scene, cam);
   }
-  return { tap, draw };
+  function plate({
+    pitching = false,
+    u = 0,
+    active = false,
+    aim = [0, 0],
+    end = [0, 0],
+    kind = 0,
+    swing = 0,
+    travel = 0,
+    distance = 0,
+    direction = 0,
+    bunt = false,
+    hand = 1,
+  }) {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (w !== oldWidth || h !== oldHeight) {
+      renderer.setSize(w, h, false);
+      oldWidth = w;
+      oldHeight = h;
+    }
+    cam.aspect = w / h;
+    const side = profile?.bats === "Left" ? -1 : 1;
+    const origin = new T.Vector3(320 + end[0] * 10, 19 - end[1] * 12, 462);
+    const v = clamp(travel),
+      drive = distance > 0 && v > 0;
+    const theta = clamp(direction, -0.68, 0.68),
+      len = distance > 389 ? 475 : distance * 1.05;
+    const dx = len * Math.sin(theta),
+      dz = -len * Math.cos(theta);
+    const cx = 320 + dx,
+      cz = 462 + dz;
+    const eye = new T.Vector3(),
+      look = new T.Vector3();
+    if (pitching) {
+      eye.set(258, 60, 95);
+      look.set(310, 18, 462);
+    } else {
+      eye.set(323, 36, 545);
+      look.set(314, 23, 462);
+    }
+    const width = pitching ? 121 : 86;
+    let fov =
+      (2 *
+        Math.atan(
+          Math.max(width / cam.aspect, pitching ? 87 : 69) /
+            (2 * eye.distanceTo(look)),
+        ) *
+        180) /
+      PI;
+    const progress = clamp((u - 0.32) / 0.68),
+      lift = Math.sin(PI * clamp(u / 0.36));
+    const follow = clamp(v * 3.8),
+      ease = follow * follow * (3 - 2 * follow);
+    const release = new T.Vector3(320 + hand * 7, 32, 344);
+    const point = release.clone().lerp(origin, progress);
+    point.y += 4 * progress * (1 - progress) * [3, 5, 13, 8][kind];
+    point.x += 4 * progress * (1 - progress) * [0, -9, 3, 5][kind] * hand;
+    if (drive) {
+      point.copy(origin).lerp(new T.Vector3(cx, 4, cz), v);
+      point.y += 4 * v * (1 - v) * Math.min(126, distance * 0.29);
+      if (pitching) {
+        eye.set(323, 36, 545);
+        look.set(314, 23, 462);
+        fov = 48;
+      }
+      eye.lerp(
+        new T.Vector3(point.x * 0.75 + 80, 150 + point.y * 0.6, point.z + 200),
+        ease,
+      );
+      look.lerp(new T.Vector3(point.x, point.y * 0.62, point.z), ease);
+      fov += (Math.max(49, 60 - cam.aspect * 10) - fov) * ease;
+    }
+    cam.position.copy(eye);
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    cam.lookAt(look);
+    cam.updateMatrixWorld();
+    const project = (a, b, z = 462) => {
+      const q = new T.Vector3(a, b, z).project(cam);
+      return [((q.x + 1) * w) / 2, ((1 - q.y) * h) / 2];
+    };
+    const center = project(320, 19),
+      rx = project(330, 19)[0] - center[0],
+      ry = project(320, 7)[1] - center[1];
+    for (const m of [you, arrow, tapMark, coach, landing, ...dust])
+      m.visible = false;
+    ball.visible = shadow.visible = active && (u >= 0.3 || drive);
+    ball.position.copy(point);
+    ball.scale.setScalar(drive ? 2.1 + ease * 2.4 : pitching ? 2.45 : 1.9);
+    shadow.position.set(point.x, 0.55, point.z);
+    shadow.scale.setScalar(0.45);
+    let nearest = 0;
+    for (let i = 2; i < 9; i++)
+      if (dist(spots[i], [cx, cz]) < dist(spots[nearest], [cx, cz]))
+        nearest = i;
+    const running = clamp((v - 0.09) * 1.65);
+    kids.forEach((k, i) => {
+      const { root, arms, legs, head, body, bat } = k;
+      const catcher = i === 1,
+        ump = i === 11,
+        hitter = i === 9;
+      const visible =
+        i !== 10 &&
+        (!pitching || drive || i === 0 || i === 1 || i === 9 || i === 11) &&
+        (!(catcher || ump) || pitching || v > 0.23);
+      root.visible = k.blob.visible = visible;
+      if (!visible) return;
+      let [x, z] = hitter
+        ? [320 - side * 22, 462]
+        : ump
+          ? [320, 502]
+          : catcher
+            ? [320, 482]
+            : spots[i];
+      let a = Math.atan2(320 - x, 462 - z),
+        run = 0;
+      if (drive && i < 9 && !catcher) {
+        const amount = Math.min(
+          1,
+          ((i === nearest ? 175 : 53) * running) /
+            (dist([x, z], [cx, cz]) || 1),
+        );
+        a = Math.atan2(cx - x, cz - z);
+        x += (cx - x) * amount;
+        z += (cz - z) * amount;
+        run = amount < 1 ? Math.sin(running * 22) : 0;
+      }
+      root.position.set(x, 0, z);
+      root.rotation.set(0, a, 0);
+      root.scale.setScalar(1);
+      body.position.y = 12 + Math.abs(run) * 1.3;
+      body.rotation.set(0.11, 0, 0);
+      head.rotation.set(-0.11, 0, 0);
+      legs.forEach((leg, j) => {
+        let s = j ? 1 : -1;
+        leg.rotation.set(s * run * 0.9, 0, s * 0.12);
+        arms[j].rotation.set(-0.42 - s * run * 0.8, 0, s * 0.24);
+      });
+      if (i === 0 && !drive) {
+        root.rotation.y = hand * 0.8 * lift;
+        legs[0].rotation.x = -lift * 1.55;
+        legs[1].rotation.x = progress * 0.72;
+        body.rotation.x = 0.12 + 0.63 * Math.sin(progress * PI);
+        arms[0].rotation.x = -1.25 - lift;
+        arms[1].rotation.x = -1.7 - lift * 2.45 + progress * 1.5;
+        head.rotation.y = -root.rotation.y;
+      }
+      if (catcher || ump) {
+        root.rotation.y = PI;
+        root.scale.setScalar(ump ? 1.1 : 0.9);
+        body.position.y = ump ? 11 : 7;
+        body.rotation.x = ump ? 0.45 : 0.25;
+        legs[0].rotation.z = -0.82;
+        legs[1].rotation.z = 0.82;
+        arms[0].rotation.x = ump ? -0.6 : -1.35 + end[1] * progress * 0.75;
+        if (catcher) arms[0].rotation.y = end[0] * progress * 0.7;
+        if (ump && u >= 1 && Math.max(Math.abs(end[0]), Math.abs(end[1])) <= 1)
+          arms[1].rotation.x = -2.45;
+      }
+      if (hitter) {
+        root.rotation.y = (side * PI) / 2;
+        body.rotation.y = side * (0.28 - 1.27 * swing);
+        head.rotation.y = side * 0.92 - body.rotation.y;
+        legs[0].rotation.z = -0.45;
+        legs[1].rotation.z = 0.46;
+        bat.visible = !drive || v < 0.14;
+        const hit = clamp(swing * 2);
+        const angle = bunt ? 0.2 : 1.9 * (1 - hit);
+        const grip = new T.Vector3(
+          side * (-7 + 8 * hit),
+          10 - aim[1] * 6 * hit,
+          7,
+        );
+        bat.position.copy(grip);
+        const dir = new T.Vector3(
+          side * (-Math.sin(angle) + Math.max(0, swing - 0.5) * 2.4),
+          bunt ? 0.05 : 1.4 * (1 - hit) - aim[1] * hit * 0.32,
+          Math.cos(angle),
+        );
+        bat.quaternion.setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          dir.normalize(),
+        );
+        arms.forEach((arm) => {
+          arm.quaternion.setFromUnitVectors(
+            new T.Vector3(0, -1, 0),
+            grip.clone().sub(arm.position).normalize(),
+          );
+          arm.scale.y = grip.distanceTo(arm.position) / 10;
+        });
+        if (v > 0.14) {
+          root.position.lerp(new T.Vector3(464, 0, 318), running);
+          root.rotation.y = 2.32;
+          body.rotation.y = 0;
+          head.rotation.y = 0;
+          for (let j = 0; j < 2; j++) {
+            const s = j ? 1 : -1;
+            legs[j].rotation.set(s * Math.sin(v * 31), 0, 0);
+            arms[j].scale.y = 1;
+            arms[j].rotation.set(-s * Math.sin(v * 31), 0, 0);
+          }
+        }
+      }
+      k.blob.position.set(root.position.x + 2, 0.42, root.position.z + 2);
+    });
+    uniforms();
+    renderer.render(scene, cam);
+    return { center, rx, ry };
+  }
+  return { tap, draw, plate };
 }
