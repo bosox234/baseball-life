@@ -5,10 +5,11 @@ const el = (id: string) => document.getElementById(id)!;
 const select = (id: string) => el(id) as HTMLSelectElement;
 const menu = el("menu") as HTMLDialogElement,
   report = el("report") as HTMLDialogElement;
-let pos = 5,
-  mode = "Mixed",
-  speed = 1,
-  difficulty = 1,
+const match = (window as any).match;
+let pos = match ? labels.indexOf(match.p.position) : 5,
+  mode = match ? "Grounder" : "Mixed",
+  speed = match ? 0.86 : 1,
+  difficulty = match ? 36 / match.p.glove : 1,
   timed = false,
   guide = true,
   paused = false;
@@ -184,7 +185,7 @@ window.onkeydown = (e) => {
   }
   if (blocked()) return;
   if (k === "shift") g.dive();
-  if (k === "r" && g.state !== "ready") start(true);
+  if (!match && k === "r" && g.state !== "ready") start(true);
   if (/^[1-4]$/.test(k)) choose(+k - 1);
   keys.add(k);
   axis();
@@ -201,6 +202,10 @@ document.onvisibilitychange = () => {
     sync();
   }
 };
+if (match) {
+  for (const id of ["stats", "settings", "retry"])
+    el(id).style.visibility = "hidden";
+}
 let last = 0;
 function frame(now: number) {
   let dt = Math.min(0.05, (now - last) / 1000) * speed;
@@ -212,10 +217,12 @@ function frame(now: number) {
       dt -= 0.008;
     }
     if (g.state === "end") {
-      records.push({ title: g.message, credit: g.credit, outs: g.outs });
+      if (!match)
+        records.push({ title: g.message, credit: g.credit, outs: g.outs });
       save();
     }
     if (before !== g.state) sync();
+    if (match && g.state === "end") match.finish(g.outs ? "Out" : "Single");
     if (g.state === "meter") el("needle").style.left = g.meter * 99 + "%";
     draw(g, guide);
   }
