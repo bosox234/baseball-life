@@ -72,8 +72,8 @@ function hub() {
       '<h3>Practice hub</h3><div class="pair">' +
       btn("batting", "Batting") +
       btn("pitching", "Pitching") +
+      btn("stadium", "Fielding · 3D") +
       btn("fielding", "Fielding · Dots") +
-      btn("stadium", "Maple Grove") +
       '</div><h3>Save slots</h3><div class="pair">' +
       [1, 2, 3]
         .map((i) =>
@@ -434,6 +434,12 @@ function career() {
     });
 }
 function mound(match) {
+  let view,
+    progress = 0,
+    delivery = null,
+    contact = 0,
+    v = 0;
+  if (match) window.match = { g, p };
   const m = match ? g : { balls: 0, strikes: 0 };
   const names = ["Fastball", "Slider", "Curve", "Changeup"],
     speeds = [96, 85, 76, 81];
@@ -447,6 +453,11 @@ function mound(match) {
       (match ? btn("return", "Back to game") : ""),
   );
   on("return", home);
+  if (match) {
+    $("back").textContent = "‹ Game";
+    on("back", home);
+    $("counter").title = score();
+  }
   const canvas = $("zone"),
     c = canvas.getContext("2d"),
     button = $("throw");
@@ -458,6 +469,7 @@ function mound(match) {
     err = 0;
   function counts() {
     $("counter").textContent =
+      (match ? score() + " · " : "") +
       m.balls +
       "-" +
       m.strikes +
@@ -474,6 +486,25 @@ function mound(match) {
           " BB");
   }
   function draw(a, d, r) {
+    if (view) {
+      view.draw({
+        active: mode === 2 || progress === 1,
+        u: progress,
+        aim: [x, y],
+        end: delivery ? [delivery.a, delivery.d] : [x, y],
+        hand: match && p.throws === "Left" ? -1 : 1,
+        kind: type,
+        swing:
+          delivery &&
+          ["Foul", "Contact", "Swinging strike"].includes(delivery.result)
+            ? Math.min(1, Math.max(0, (progress - 0.86) * 3.7 + v * 7))
+            : 0,
+        distance: contact,
+        travel: v,
+        direction: x * 0.48,
+      });
+      return;
+    }
     const sky = c.createLinearGradient(0, 0, 0, 510);
     sky.addColorStop(0, "#86b6d6");
     sky.addColorStop(0.21, "#edc28b");
@@ -516,6 +547,15 @@ function mound(match) {
   }
   function aim(e) {
     if (mode) return;
+    if (view) {
+      const [a, b] = view.input(e);
+      x = Math.max(-1.5, Math.min(1.5, a));
+      y = Math.max(-1.5, Math.min(1.5, b));
+      delivery = null;
+      progress = v = contact = 0;
+      draw();
+      return;
+    }
     const r = canvas.getBoundingClientRect();
     x = Math.max(
       -1.5,
@@ -539,6 +579,8 @@ function mound(match) {
       if (mode) return;
       $("p" + type).className = "";
       type = i;
+      progress = contact = v = 0;
+      delivery = null;
       $("p" + i).className = "on";
       draw();
     }),
@@ -547,11 +589,17 @@ function mound(match) {
     if (mode !== 1) return;
     err = 1 - 2 * Math.abs((((now - t0) / 1050) % 2) - 1);
     $("bar").firstChild.style.left = (err + 1) * 49 + "%";
+    if (view) {
+      progress = (0.26 * (1 + err)) / 2;
+      draw();
+    }
     requestAnimationFrame(meter);
   }
   button.onclick = () => {
     if (mode === 0) {
       mode = 1;
+      progress = v = contact = 0;
+      delivery = null;
       t0 = performance.now();
       meter(t0);
       button.textContent = "Release";
@@ -563,8 +611,14 @@ function mound(match) {
     const q = pitch(x, y, err, type, match ? p.arm : 45),
       start = performance.now(),
       hand = match && p.throws === "Left" ? -1 : 1;
+    delivery = q;
+    let previous = start,
+      elapsed = 0;
     function fly(now) {
-      const f = Math.min(1, ((now - start) * speeds[type]) / 72000);
+      elapsed += Math.min(65, Math.max(0, now - previous));
+      previous = now;
+      const f = Math.min(1, (elapsed * speeds[type]) / 72000);
+      progress = 0.15 + 0.85 * f;
       draw(
         300 -
           47 * hand * (1 - f) +
@@ -617,19 +671,55 @@ function mound(match) {
         speeds[type] +
         " mph";
       counts();
-      mode = 0;
-      button.disabled = false;
-      button.textContent = "Start delivery";
-      if (done && match) {
-        mode = 3;
-        button.textContent = "Game log →";
-        button.onclick = home;
+      if (view && q.result === "Contact") {
+        contact = { "Home run": 420, Double: 320, Single: 230, Out: 135 }[
+          result
+        ];
+        let post = 0;
+        function chase(now) {
+          post += Math.max(0, Math.min(65, now - previous));
+          previous = now;
+          v = Math.min(1, post / 1850);
+          draw();
+          if (v < 1) requestAnimationFrame(chase);
+          else reset();
+        }
+        requestAnimationFrame(chase);
+      } else reset();
+      function reset() {
+        mode = 0;
+        if (v > 0) {
+          v = contact = progress = 0;
+          delivery = null;
+          draw();
+        }
+        button.disabled = false;
+        button.textContent = "Start delivery";
+        if (done && match) {
+          mode = 3;
+          button.textContent = "Game log →";
+          button.onclick = home;
+        }
       }
     }
     requestAnimationFrame(fly);
   };
   counts();
-  draw();
+  button.disabled = true;
+  button.textContent = "Opening Maple Grove…";
+  import("./plate.mjs")
+    .then(({ mount }) => mount(canvas, true, draw))
+    .then((v) => {
+      view = v;
+    })
+    .catch(() => {
+      $("call").textContent = "2D mode · Drag to aim";
+    })
+    .finally(() => {
+      button.disabled = false;
+      button.textContent = "Start delivery";
+      draw();
+    });
 }
 const route = location.search.slice(1);
 if (route.startsWith("match") && (!g || g.over)) home();
