@@ -749,6 +749,10 @@ export function build(canvas, plateMode = false) {
     dot(players[g.pos],22,"#ffd442");
     if (g.state !== "ready" && g.time >= 0) dot(g.ball,15,"white");
   }
+  const smooth = v => clamp(v)**2 * (3-2*clamp(v));
+  let endedAt = null, lastDive = -1;
+  const spray = plateMode ? [] : Array.from({length: 12}, (_, j) =>
+    orb(scene, j%2 ? "#d39c62" : "#ffe4ac",0,0,0,1,1,1));
   function draw(g, guide) {
     const now = performance.now(),
       dt = Math.min(0.08, (now - last) / 1000);
@@ -767,6 +771,16 @@ export function build(canvas, plateMode = false) {
       t = g.time,
       r = clamp(t / g.play.run),
       me = g.players[g.pos];
+    if (prior !== g || g.state !== "end") endedAt = null;
+    if (g.state === "end") endedAt ??= now;
+    const endAge = endedAt === null ? 0 : (now-endedAt)/1000;
+    if (prior !== g) lastDive = -1;
+    if (lastDive !== g.diveUntil) {
+      lastDive = g.diveUntil;
+      kids[g.pos].diveAngle = Math.atan2(g.diveTarget[0]-me[0],g.diveTarget[1]-me[1]);
+    }
+    if (g.owner >= 0 && (prior !== g || kids[g.owner].possession !== g))
+      Object.assign(kids[g.owner], {picked:t, possession:g});
     const chase = idle || reduce ? 0 : clamp((t + 0.45) * 1.3);
     const target =
       g.state === "throw"
@@ -921,35 +935,106 @@ export function build(canvas, plateMode = false) {
       const run = moving && g.state !== "end";
       if (run) k.phase += dt * 17;
       const stride = run ? Math.sin(k.phase) : 0;
-      const dive =
-        i === g.pos && g.diveUntil > 0
-          ? clamp((g.diveUntil + 0.39 - t) * 4) *
-            clamp((t - g.diveUntil + 0.23) * 6)
-          : i > 8
-            ? clamp((r - 0.9) * 10)
-            : 0;
-      const windup =
-        i === g.owner && g.state === "throw"
-          ? clamp((g.next - t + 0.19) * 5)
-          : 0;
-      const glove =
-        i < 9 && dist(players[i], g.ball) < 36 && t > 0 && g.height < 34;
-      root.rotation.x = dive * 1.39;
-      root.position.y = dive * 4;
-      body.position.y =
-        12 +
-        Math.abs(stride) * 2 +
-        (reduce ? 0 : Math.sin(now * 0.003 + i) * 0.65);
-      body.rotation.x = 0.12 + Math.abs(stride) * 0.18;
+      // Local Y rotation keeps the dive aligned with the direction of travel.
+      root.rotation.order = "YXZ";
+      root.rotation.x = 0;
+      root.position.y = 0;
+      body.position.y = 12 + Math.abs(stride) * 2 +
+        (reduce ? 0 : Math.sin(now * 0.003 + i) * 0.55);
+      body.rotation.set(0.12 + Math.abs(stride) * 0.18, 0, 0);
       head.rotation.x = -0.13;
       for (let j = 0; j < 2; j++) {
         const sign = j ? 1 : -1;
-        legs[j].rotation.x = sign * stride * 0.86;
-        arms[j].rotation.z = sign * 0.26;
-        arms[j].rotation.x = -sign * stride * 0.95 - 0.3 - dive * 2.6;
+        legs[j].rotation.set(sign * stride * 0.86, 0, 0);
+        arms[j].rotation.set(-sign * stride * 0.95 - 0.3, 0, sign * 0.26);
       }
-      if (glove) arms[0].rotation.x = -1.45 - g.height * 0.035;
-      if (windup) arms[1].rotation.x = windup * 4.8 - 1.43;
+      if (i > 8) {
+        const slide = clamp((r - 0.9) * 10);
+        root.rotation.x = slide * 1.39;
+        root.position.y = slide * 4;
+        for (const arm of arms) arm.rotation.x -= slide * 2.6;
+      } else {
+        const mine = g.owner === i;
+        const throwing = mine && g.state === "throw";
+        const caught = mine && g.state === "end" &&
+          g.outs === 1 && g.from === home && g.time < g.play.duration;
+        const near = g.state === "field" ? 1 - smooth((dist(players[i], g.ball)-15)/48) : 0;
+        const air = g.play.kind !== "Grounder" && t < g.play.duration;
+        const high = caught ? 1 : air ? near * smooth(g.height/12) : 0;
+        const scoop = near * (1-high);
+        const gather = mine && ["hold","relay","meter"].includes(g.state);
+        const reach = gather ? 1 - smooth((t - k.picked)/0.26) : 0;
+        const low = Math.max(scoop, reach);
+        const ready = !run && !mine && !idle && t < 0.4 ? 1 : 0;
+        const split = reduce ? 0 : Math.sin(PI*clamp((t+0.17)/0.25))*ready;
+        const leap = !reduce && air && !caught && g.play.kind !== "Line drive"
+          ? high * 8 * smooth((g.height-10)/12) : 0;
+        const finish = caught ? smooth(endAge/0.35) : 0;
+        const chest = gather ? 1-reach : 0;
+        const weight = Math.max(low,high,ready,chest);
+        // Offset the glove past the cap so the reach reads from the chase camera.
+        arms[0].scale.y = 1 + 0.45*high;
+        arms[0].position.y = 9 + 4*high;
+        arms[0].position.x = -6 - 3*high;
+        body.position.y -= 4*low + 1.6*ready;
+        body.rotation.x += 0.60*low + 0.23*ready - 0.24*high;
+        body.rotation.z = 0.14*high - 0.09*low;
+        head.rotation.x -= 0.43*low + 0.22*ready + 0.29*high;
+        root.position.y = split*2.5 + leap;
+        for (let j=0;j<2;j++) {
+          const sign = j ? 1 : -1;
+          legs[j].rotation.z = sign*(0.4*low + 0.23*ready + split*0.13);
+          arms[j].rotation.x *= 1-weight;
+          arms[j].rotation.x -= 0.84*ready + (j ? 1.19 : 0.92)*low +
+            (j ? 1.12 : 2.95)*high + 1.6*chest;
+          arms[j].rotation.z += sign*(0.28*ready - 0.69*chest);
+        }
+        arms[0].rotation.z += 0.52*high;
+        if (caught) {
+          // Show the glove to the infield after securing a fly ball.
+          body.rotation.y = -finish*0.55;
+          arms[0].rotation.z = 0.26 + 0.22*finish;
+          arms[1].rotation.x += finish*0.84;
+        }
+        if (throwing || (mine && g.state === "meter")) {
+          const age = throwing ? t-g.next : -0.12;
+          const load = smooth((age+0.18)/0.1);
+          const fire = smooth((age+0.08)/0.17);
+          const settle = smooth((age-0.09)/0.28);
+          const power = load*(1-settle);
+          const aim = Math.atan2(target[0]-x,target[1]-z);
+          root.rotation.y = aim;
+          body.rotation.y = power*(0.95-1.82*fire);
+          body.rotation.x += power*(0.78*fire-0.22);
+          head.rotation.y = -body.rotation.y*0.8;
+          arms[1].rotation.x = -1.35 - power*(2.74-3.25*fire);
+          arms[1].rotation.z = 0.45 - 1.18*fire*power;
+          arms[0].rotation.x = -1.52 + fire*power;
+          legs[0].rotation.x = -power*0.56;
+          legs[1].rotation.x = power*(0.32+fire*0.86);
+        } else head.rotation.y = 0;
+        if (i === g.pos && g.diveUntil > 0) {
+          const age = t + endAge - g.diveUntil;
+          const dive = smooth((age+0.23)/0.2)*(1-smooth((age-0.075)/0.32));
+          const arc = Math.sin(PI*clamp((age+0.23)/0.25));
+          const recover = Math.sin(PI*clamp((age-0.07)/0.33));
+          if (dive > 0) {
+            const delta = k.diveAngle-root.rotation.y;
+            root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta))*dive;
+            arms[0].scale.y = 1 + 0.54*dive;
+            arms[0].position.x = -6 - 4*dive;
+            arms[0].rotation.z = 0.31*dive;
+            root.rotation.x = dive*1.49;
+            root.position.y = dive*7 + (reduce ? 0 : arc*9);
+            body.rotation.x *= 1-dive;
+            head.rotation.x = -0.55*dive;
+            for (let j=0;j<2;j++) {
+              arms[j].rotation.x += ((j ? -2.54 : -3.10)-arms[j].rotation.x)*dive;
+              legs[j].rotation.x = (j ? 0.6 : 0.21)*arc - (j ? 0 : 1.1)*recover;
+            }
+          }
+        }
+      }
       if (i === 0 && g.state === "pitch") {
         const step = clamp((t + 0.85) / 0.32);
         legs[0].rotation.x = -1.35 * (1 - step);
@@ -985,6 +1070,36 @@ export function build(canvas, plateMode = false) {
     const lift = t < 0 ? 18 + Math.sin(PI * pitchProgress) * 13 : g.height + 9;
     ball.position.set(g.ball[0], lift, g.ball[1]);
     shadow.position.set(g.ball[0], 0.8, g.ball[1]);
+    // Ease the final few feet into the approaching glove without changing catch logic.
+    if (g.state === "field" && t > 0.13 && g.height < 34 && (t < g.diveUntil || t > g.diveUntil + 0.4)) {
+      const range = g.diveUntil > t ? 30 : 19;
+      const blend = smooth((range + 16 - dist(me,g.ball))/16) *
+        (1-smooth((g.height-15)/19));
+      if (blend > 0) {
+        const pocket = kids[g.pos].arms[0].localToWorld(new T.Vector3(0,-11,3));
+        ball.position.lerp(pocket,blend);
+        shadow.position.set(ball.position.x,0.8,ball.position.z);
+      }
+    }
+    if (g.state === "relay" || (g.state === "end" && g.owner >= 0 && g.from === home))
+      ball.visible = shadow.visible = false;
+    if (g.state === "throw") {
+      const age = t-g.next;
+      ball.visible = shadow.visible = age >= 0;
+      if (age >= 0 && age < 0.13) {
+        const hand = kids[g.owner].arms[1].localToWorld(new T.Vector3(0,-11,0));
+        ball.position.lerp(hand, 1-smooth(age/0.13));
+      }
+    }
+    spray.forEach((m,j) => {
+      const f = (t + endAge - g.diveUntil + 0.045 - j*0.004)/0.38;
+      m.visible = !reduce && g.diveUntil > 0 && f>0 && f<1;
+      if (!m.visible) return;
+      const a = kids[g.pos].diveAngle + PI + Math.sin(j*7)*1.36;
+      const d = 8 + f*(14+j*1.8);
+      m.position.set(me[0]+Math.sin(a)*d, 1+Math.sin(f*PI)*(4+j%5), me[1]+Math.cos(a)*d);
+      m.scale.setScalar((1-f)*(2+j%3));
+    });
     dust.forEach((m, i) => {
       const f = (t / g.play.run - 0.89) * 9;
       m.visible = f > 0 && f < 1;
