@@ -189,6 +189,50 @@ function line(logs) {
     " defensive outs"
   );
 }
+function auto() {
+  const you = g.half % 2 && !g.order && !g.sub && !p.health;
+  let r = cpu(you ? p.bat : 45);
+  if (!(g.half % 2) && g.field) r = Math.random() < 0.7 ? "Out" : "Single";
+  record(
+    r,
+    you
+      ? "You"
+      : g.half % 2
+        ? "Foxes"
+        : p.position === "P" && !p.health
+          ? "Pitch"
+          : "Visitors",
+  );
+}
+function next() {
+  const advance = (mode) => {
+    save();
+    if (location.search.startsWith("?match")) location.replace("?" + mode);
+    else go(mode);
+  };
+  while (!g.over) {
+    if (g.half % 2) {
+      if (!g.order && !g.sub) {
+        return advance("matchbat");
+      }
+    } else if (p.position === "P") {
+      return advance("matchpitch");
+    } else if (g.field || Math.random() < 0.25) {
+      g.field = true;
+      return advance("matchfield");
+    }
+    auto();
+  }
+  advance("career");
+}
+function continueGame(button) {
+  button.textContent = g.over ? "Final score →" : "Next play →";
+  button.disabled = false;
+  button.onclick = () => {
+    button.disabled = true;
+    next();
+  };
+}
 function career() {
   if (!p) return create();
   const post = p.logs.length === 6 && rank(p).indexOf(0) < 2,
@@ -344,40 +388,6 @@ function career() {
     while (!g.over) auto();
     finish(p);
     g = null;
-    refresh();
-  }
-  function auto() {
-    const you = g.half % 2 && !g.order && !g.sub && !p.health;
-    let r = cpu(you ? p.bat : 45);
-    if (!(g.half % 2) && g.field) r = Math.random() < 0.7 ? "Out" : "Single";
-    record(
-      r,
-      you
-        ? "You"
-        : g.half % 2
-          ? "Foxes"
-          : p.position === "P" && !p.health
-            ? "Pitch"
-            : "Visitors",
-    );
-  }
-  function next() {
-    while (!g.over) {
-      if (g.half % 2) {
-        if (!g.order && !g.sub) {
-          save();
-          return go("matchbat");
-        }
-      } else if (p.position === "P") {
-        save();
-        return go("matchpitch");
-      } else if (g.field || Math.random() < 0.25) {
-        g.field = true;
-        save();
-        return go("matchfield");
-      }
-      auto();
-    }
     refresh();
   }
   on("play", () => {
@@ -696,9 +706,12 @@ function mound(match) {
         button.disabled = false;
         button.textContent = "Start delivery";
         if (done && match) {
-          mode = 3;
-          button.textContent = "Game log →";
-          button.onclick = home;
+          if (!g.over && g.half % 2 === 0) {
+            button.textContent = "Next batter · Start delivery";
+          } else {
+            mode = 3;
+            continueGame(button);
+          }
         }
       }
     }
@@ -732,6 +745,7 @@ else if (route === "matchbat" || route === "matchfield") {
   else {
     $("hub").textContent = score();
     $("hub").onclick = home;
+    $("hub").title = "View game log";
     window.match = {
       p,
       g,
@@ -739,9 +753,7 @@ else if (route === "matchbat" || route === "matchfield") {
       finish(r) {
         record(r, bat ? "You" : "Field");
         $("hub").textContent = score();
-        $("go").textContent = "Game log →";
-        $("go").disabled = false;
-        $("go").onclick = home;
+        continueGame($("go"));
         window.onkeydown = null;
       },
     };
