@@ -42,6 +42,8 @@ function setup() {
   $("report").querySelector("h2").textContent = "Batting stats";
   document.querySelector("footer").innerHTML =
     '<div id="trackpad" aria-label="Batting trackpad" style="flex:1;height:95%;margin-right:10px;position:relative;border-radius:18px;border:1px solid #49657a;background:radial-gradient(#40586b 1px,transparent 1.5px) 0 0/14px 14px,#142434;display:grid;place-items:center"><small style="background:#142434;padding:4px">Swipe to aim</small><i style="position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:3px solid #ffdb68;border-radius:50%;background:#142434"></i></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="on" style="grid-column:span 2">Contact</button><button>Power</button><button>Bunt</button></div>';
+  let view = null,
+    follow = 0;
   const match = window.match;
   let ended = false;
   let stats = { ab: 0, h: 0, hr: 0, k: 0, bb: 0, pitches: 0 };
@@ -85,11 +87,14 @@ function setup() {
       .map(([k, v]) => "<div><small>" + k + "</small>" + v + "</div>")
       .join("");
     buttons.forEach((btn) => (btn.disabled = phase !== "pitch" || !!swing));
-    if (ended) return;
+    if (ended) {
+      $("go").disabled = phase !== "ready";
+      return;
+    }
     $("go").disabled = phase !== "ready";
     $("go").textContent =
       phase === "ready"
-        ? "Next pitch ▶"
+        ? "Next pitch  ›"
         : phase === "pitch"
           ? "Watch the ball"
           : "In play";
@@ -163,6 +168,11 @@ function setup() {
   };
   canvas.onpointermove = (e) => {
     if (!canvas.hasPointerCapture(e.pointerId)) return;
+    if (view) {
+      const [a, b] = view.input(e);
+      aim(480 + 120 * a, 420 + 150 * b);
+      return;
+    }
     const r = canvas.getBoundingClientRect(),
       z = Math.min(r.width / 960, r.height / 765);
     aim(
@@ -171,7 +181,7 @@ function setup() {
     );
   };
   function start() {
-    if (ended || phase !== "ready") return;
+    if (ended || phase !== "ready" || $("go").disabled) return;
     kind = Math.floor(Math.random() * 3);
     rookie = $("assist").checked;
     duration = (rookie ? [1400, 1600, 1750] : [880, 1040, 1160])[kind];
@@ -181,6 +191,9 @@ function setup() {
     document.querySelector("time").textContent = [96, 85, 76][kind] + " mph";
     $("msg").textContent = "Swing as the bar fills";
     seen = true;
+    follow = 0;
+    flight = 0;
+    delta = 0;
     phase = "pitch";
     swing = "";
     t = 0;
@@ -192,6 +205,7 @@ function setup() {
   function hit(name) {
     if (phase !== "pitch" || swing) return;
     swing = name;
+    follow = t;
     delta = t - duration;
     sync();
   }
@@ -219,7 +233,12 @@ function setup() {
     if (!document.hidden && !document.querySelector("dialog[open]"))
       t += Math.min(60, now - last);
     last = now;
-    if (phase === "pitch" && t >= duration + (swing ? 0 : rookie ? 275 : 175)) {
+    if (
+      phase === "pitch" &&
+      (swing
+        ? t >= Math.max(duration, follow + 110)
+        : t >= duration + (rookie ? 275 : 175))
+    ) {
       const r = resolve(
         b,
         s,
@@ -263,18 +282,49 @@ function setup() {
         match.finish(r.result);
       }
       flight = r.distance;
-      phase = flight ? "flight" : "ready";
+      phase = flight ? "flight" : view ? "finish" : "ready";
       t = 0;
       sync();
     }
     paint();
-    if (phase === "flight" && t >= 1250) {
+    if (
+      (phase === "flight" && t >= (view ? 2000 : 1250)) ||
+      (phase === "finish" && t >= 380)
+    ) {
       phase = "ready";
+      if (view) {
+        flight = 0;
+        seen = false;
+        swing = "";
+        paint();
+      }
       sync();
     }
     if (phase !== "ready") requestAnimationFrame(frame);
   }
   function paint() {
+    if (view) {
+      const live = phase === "pitch",
+        flying = phase === "flight";
+      const u = live ? Math.min(1, t / duration) : seen ? 1 : 0;
+      if (live && rookie && !swing && Math.abs(t - duration) < 145)
+        $("msg").textContent = "Swing now!";
+      const swingTime = live ? t - follow : Math.max(110, -delta) + t;
+      view.draw({
+        active: seen,
+        u,
+        aim: [(X - 480) / 120, (Y - 420) / 150],
+        end: [x / 120, y / 150],
+        kind,
+        help: live && rookie,
+        swing: swing ? Math.min(1, swingTime / 220) : 0,
+        bunt: swing === "Bunt",
+        travel: flying ? Math.min(1, t / 2000) : 0,
+        distance: flight,
+        direction: delta / 235 + x / 800,
+      });
+      return;
+    }
     function rect(color, ...a) {
       c.fillStyle = color;
       c.fillRect(...a);
@@ -339,8 +389,22 @@ function setup() {
     dot("#cc463e", a + r * 0.45, d, r * 0.2);
   }
   $("type").textContent = "Batting practice";
-  document.querySelector("time").textContent = "0.4";
+  document.querySelector("time").textContent = "Maple Grove";
   $("msg").textContent = "Swipe to aim · Match the blue target";
   sync();
-  paint();
+  $("go").disabled = true;
+  $("go").textContent = "Opening Maple Grove…";
+  import("./plate.mjs")
+    .then(({ mount }) => mount(canvas, false, paint))
+    .then((v) => {
+      view = v;
+      if (!match) $("hub").textContent = "Maple Grove ▾";
+    })
+    .catch(() => {
+      $("msg").textContent = "2D mode · Swipe to aim";
+    })
+    .finally(() => {
+      sync();
+      paint();
+    });
 }
