@@ -8,6 +8,7 @@
     />
     <title>Baseball Life | Fielding</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./club.css" />
   </head>
   <body>
     <main>
@@ -90,20 +91,23 @@
       </form>
     </dialog>
     <dialog id="modes">
-      <h2>Baseball Life · 0.4</h2>
+      <h2>Baseball Life · 1.0 preview</h2>
       <form method="dialog">
         <button onclick="location.search = '?fielding'">Fielding</button>
         <button class="on" onclick="location.search = '?batting'">
           Batting
         </button>
-        <button>Back</button>
+        <button onclick="location.search = '?home'">Clubhouse</button
+        ><button>Back</button>
       </form>
     </dialog>
     <script type="module">
       document.querySelector("#hub").onclick = () =>
         document.querySelector("#modes").showModal();
       if (location.search === "?batting") import("./batting.mjs");
-      else import("./main.ts");
+      else if (["?stadium", "?fielding"].includes(location.search))
+        import("./main.ts");
+      else import("./league.mjs");
     </script>
   </body>
 </html>
