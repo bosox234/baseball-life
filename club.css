@@ -503,3 +503,265 @@ body {
     margin-top: auto;
   }
 }
+
+/* Shared plate cameras */
+.plateView {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 0;
+  background: #528952;
+}
+.plateView canvas,
+#club .plateView #zone {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  margin: 0;
+  touch-action: none;
+  border-radius: 0;
+}
+.plateView .diamond {
+  pointer-events: none;
+}
+.atBat,
+.onMound {
+  background: #0b262c;
+  color: #fff7e4;
+}
+.atBat article {
+  display: flex;
+  flex-direction: column;
+  background: #123a3e;
+}
+.atBat .plateView {
+  flex: 1;
+}
+.atBat #msg,
+.onMound #call {
+  color: #ffda68;
+  min-height: 29px;
+  font-size: 13px;
+  line-height: 27px;
+  text-align: center;
+  padding: 0;
+}
+.atBat #type,
+.atBat time {
+  z-index: 2;
+  background: #102e36dc;
+  border-radius: 14px;
+  padding: 6px 10px;
+  color: white;
+  pointer-events: none;
+}
+.atBat #hub {
+  font: italic bold 20px Georgia;
+  background: none;
+  box-shadow: none;
+  border: none;
+  letter-spacing: -0.7px;
+}
+.atBat #score,
+.atBat button,
+.onMound #club button,
+.onMound #counter {
+  background: #173b41;
+  border-color: #36565b;
+  color: #fff5dc;
+  border-radius: 16px;
+}
+.atBat #go,
+.atBat button.on,
+.onMound #club button.on {
+  background: #ffd554;
+  color: #142f31;
+  border: 0;
+  box-shadow: 0 3px 0 #bd7b21;
+}
+.atBat #trackpad {
+  background:
+    radial-gradient(#54706e 1px, transparent 1.5px) 0 0/14px 14px,
+    #14353a !important;
+}
+.atBat #trackpad small {
+  color: #cae1cf;
+  background: #14353a !important;
+}
+.atBat #score small {
+  color: #a5cbbe;
+}
+.atBat button:disabled {
+  opacity: 0.68;
+}
+.onMound #club {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  padding: 9px 12px var(--toolbar, 16px);
+  gap: 5px;
+  max-width: 630px;
+}
+.onMound #club header {
+  margin: 0;
+}
+.onMound #club header small {
+  font-size: 0;
+}
+.onMound #club header small:after {
+  content: "MAPLE GROVE";
+  font: 700 10px monospace;
+  color: #ffe18a;
+}
+.onMound #club h1 {
+  display: none;
+}
+.onMound #club .plateView {
+  flex: 1;
+  min-height: 160px;
+  border-radius: 18px;
+}
+.onMound #club #bar {
+  flex-shrink: 0;
+  margin: 5px 0;
+}
+.onMound #club button {
+  min-height: 44px;
+  margin: 2px 0;
+  padding: 7px;
+}
+.onMound #counter {
+  font-size: 15px;
+}
+.onMound #return {
+  display: none;
+}
+@media (orientation: portrait) {
+  .atBat main {
+    grid-template-rows: 44px 52px minmax(0, 1fr) min(31vw, 16svh, 130px) 46px;
+    gap: 7px;
+  }
+  .atBat footer > div:last-child {
+    gap: 4px !important;
+  }
+  .atBat footer button {
+    min-height: 44px;
+    padding: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .onMound #club {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 288px;
+    grid-template-rows: 44px 44px 26px 1fr 15px 44px;
+    padding: 4px 12px 49px;
+    gap: 3px;
+  }
+  .onMound .plateView {
+    grid-area: 1/1/7/2;
+  }
+  .onMound #club #bar {
+    margin: 0;
+  }
+}
+.atBat #trackpad small {
+  align-self: end;
+  margin-bottom: 6px;
+}
+.atBat .plateView,
+.onMound .plateView {
+  background: #629753;
+}
+.atBat #type,
+.atBat time {
+  font-size: 9px;
+  letter-spacing: 0.6px;
+}
+.atBat .plateView canvas,
+.onMound #club #zone {
+  border: 0;
+}
+.onMound #counter {
+  line-height: 1.2;
+}
+.onMound #bar i {
+  box-shadow: 0 0 0 1px #16434a;
+}
+.grove #viewpoint,
+.grove #locate {
+  position: absolute;
+  z-index: 3;
+  border-radius: 24px;
+  min-height: 40px;
+  font-size: 12px;
+}
+.grove #viewpoint {
+  left: 13px;
+  top: max(114px, calc(env(safe-area-inset-top) + 106px));
+  background: #102e36cc;
+}
+.grove #locate {
+  transform: translate(-50%, -50%);
+  color: #122d30;
+  background: #ffe586;
+  font-size: 14px;
+}
+.grove.flat #viewpoint,
+.grove.flat #locate {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .grove #viewpoint {
+    top: 56px;
+  }
+}
+.grove #locate::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 15px;
+  vertical-align: -2px;
+  background: currentColor;
+  clip-path: polygon(
+    50% 0,
+    100% 55%,
+    65% 55%,
+    65% 100%,
+    35% 100%,
+    35% 55%,
+    0 55%
+  );
+  transform: rotate(var(--bearing));
+  margin-right: 6px;
+}
+#modes form {
+  display: grid;
+  gap: 8px;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .onMound #club #bar {
+    margin: 0;
+  }
+  .onMound #club #throw {
+    margin: 0;
+  }
+  .onMound #club #counter {
+    min-height: 0;
+    padding: 3px;
+  }
+  .atBat main {
+    padding-bottom: 49px;
+    grid-template-rows: 44px 45px minmax(90px, 1fr) 44px;
+  }
+  .atBat footer {
+    height: 94px;
+  }
+}
+@media (orientation:portrait) and (max-height:650px){
+  .onMound #club .plateView{min-height:115px}
+  .onMound #club{gap:3px}
+  .onMound #call{font-size:12px}
+}
