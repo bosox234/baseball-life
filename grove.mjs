@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { labels, spots, bases, clamp, mix, home, dist } from "./physics.ts";
 const PI = Math.PI;
+const playerScale = 0.85;
 export function build(canvas, plateMode = false) {
   const context = canvas.getContext("webgl2", {
     alpha: false,
@@ -204,17 +205,10 @@ export function build(canvas, plateMode = false) {
     }
     c.restore();
     const dirt = "#df995e";
-    sector(255, dirt);
-    path(
-      "#e89e63",
-      [
-        [176, 318],
-        [320, 462],
-        [464, 318],
-      ],
-      39,
-    );
-    [home, ...bases].forEach(([x, z]) => circle(dirt, x, z, 26));
+    // Carry the dirt and base paths all the way around second.
+    sector(dist(home, bases[1]) + 26, dirt);
+    path("#e89e63", [home, ...bases], 39);
+    bases.forEach(([x, z]) => circle(dirt, x, z, 26));
     path("#68aa4b", [
       [320, 197],
       [441, 318],
@@ -582,6 +576,7 @@ export function build(canvas, plateMode = false) {
   }
   const kids = Array.from({ length: plateMode ? 12 : 11 }, (_, i) => kid(i));
   for (const kid of kids) {
+    kid.root.scale.setScalar(playerScale);
     kid.root.traverse((m) => (m.castShadow = false));
     const blob = new T.Mesh(
       new T.CircleGeometry(1, 18),
@@ -592,7 +587,7 @@ export function build(canvas, plateMode = false) {
       }),
     );
     blob.rotation.x = -PI / 2;
-    blob.scale.set(12, 8, 1);
+    blob.scale.set(12 * playerScale, 8 * playerScale, 1);
     scene.add(blob);
     kid.blob = blob;
   }
@@ -967,7 +962,11 @@ export function build(canvas, plateMode = false) {
     }
     cam.aspect = w / h;
     const side = profile?.bats === "Left" ? -1 : 1;
-    const origin = new T.Vector3(320 + end[0] * 10, 19 - end[1] * 12, 462);
+    const origin = new T.Vector3(
+      320 + end[0] * 10,
+      19 * playerScale - end[1] * 12,
+      462,
+    );
     const v = clamp(travel),
       drive = distance > 0 && v > 0;
     const theta = clamp(direction, -0.68, 0.68),
@@ -998,7 +997,11 @@ export function build(canvas, plateMode = false) {
       lift = Math.sin(PI * clamp(u / 0.36));
     const follow = clamp(v * 3.8),
       ease = follow * follow * (3 - 2 * follow);
-    const release = new T.Vector3(320 + hand * 7, 32, 344);
+    const release = new T.Vector3(
+      320 + hand * 7 * playerScale,
+      32 * playerScale,
+      344,
+    );
     const point = release.clone().lerp(origin, progress);
     point.y += 4 * progress * (1 - progress) * [3, 5, 13, 8][kind];
     point.x += 4 * progress * (1 - progress) * [0, -9, 3, 5][kind] * hand;
@@ -1026,9 +1029,9 @@ export function build(canvas, plateMode = false) {
       const q = new T.Vector3(a, b, z).project(cam);
       return [((q.x + 1) * w) / 2, ((1 - q.y) * h) / 2];
     };
-    const center = project(320, 19),
-      rx = project(330, 19)[0] - center[0],
-      ry = project(320, 7)[1] - center[1];
+    const center = project(320, 19 * playerScale),
+      rx = project(330, 19 * playerScale)[0] - center[0],
+      ry = project(320, 19 * playerScale - 12)[1] - center[1];
     for (const m of [you, arrow, tapMark, coach, landing, ...dust])
       m.visible = false;
     ball.visible = shadow.visible = active && (u >= 0.3 || drive);
@@ -1053,7 +1056,7 @@ export function build(canvas, plateMode = false) {
       root.visible = k.blob.visible = visible;
       if (!visible) return;
       let [x, z] = hitter
-        ? [320 - side * 22, 462]
+        ? [320 - side * 22 * playerScale, 462]
         : ump
           ? [320, 502]
           : catcher
@@ -1074,7 +1077,7 @@ export function build(canvas, plateMode = false) {
       }
       root.position.set(x, 0, z);
       root.rotation.set(0, a, 0);
-      root.scale.setScalar(1);
+      root.scale.setScalar(playerScale);
       body.position.y = 12 + Math.abs(run) * 1.3;
       body.rotation.set(0.11, 0, 0);
       head.rotation.set(-0.11, 0, 0);
@@ -1094,7 +1097,7 @@ export function build(canvas, plateMode = false) {
       }
       if (catcher || ump) {
         root.rotation.y = PI;
-        root.scale.setScalar(ump ? 1.1 : 0.9);
+        root.scale.setScalar(playerScale * (ump ? 1.1 : 0.9));
         body.position.y = ump ? 11 : 7;
         body.rotation.x = ump ? 0.45 : 0.25;
         legs[0].rotation.z = -0.82;
