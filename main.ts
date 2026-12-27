@@ -336,7 +336,7 @@ function impact(bat: boolean) {
   source.connect(filter).connect(audio.destination);
   source.start();
 }
-let last = 0;
+let last = 0, finishUntil = 0;
 function frame(now: number) {
   let dt = Math.min(0.05, (now - last) / 1000) * speed;
   last = now;
@@ -347,6 +347,7 @@ function frame(now: number) {
       dt -= 0.008;
     }
     if (g.state === "end") {
+      finishUntil = now + 650;
       if (!match)
         records.push({ title: g.message, credit: g.credit, outs: g.outs });
       save();
@@ -361,6 +362,7 @@ function frame(now: number) {
     if (match && g.state === "end") match.finish(g.outs ? "Out" : "Single");
     if (g.state === "meter") el("needle").style.left = g.meter * 99 + "%";
   }
+  if (grove && g.state === "end" && now < finishUntil) draw(g, guide);
   if (!grove)
     document.querySelector("time")!.textContent =
       Math.max(0, g.time).toFixed(2) + "s";
