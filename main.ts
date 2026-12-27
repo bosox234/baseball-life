@@ -9,6 +9,31 @@ const match = (window as any).match;
 const grove = document.body.classList.contains("grove");
 if (grove) {
   document.title = "Maple Grove | Baseball Life";
+  document.body.dataset.camera =
+    localStorage.groveCamera === "high" ? "high" : "player";
+  const viewButton = document.createElement("button");
+  viewButton.id = "viewpoint";
+  viewButton.setAttribute("aria-label", "Switch fielding camera");
+  const switchView = () => {
+    viewButton.textContent =
+      document.body.dataset.camera === "high" ? "View · High" : "View · Player";
+  };
+  switchView();
+  viewButton.onclick = () => {
+    document.body.dataset.camera =
+      document.body.dataset.camera === "high" ? "player" : "high";
+    localStorage.groveCamera = document.body.dataset.camera;
+    switchView();
+    g.axis = [0, 0];
+    draw(g, guide);
+  };
+  const locate = document.createElement("button");
+  locate.id = "locate";
+  locate.hidden = true;
+  locate.onclick = () => {
+    if (!blocked() && g.state === "field") g.target = g.play.end;
+  };
+  document.querySelector("main")!.append(viewButton, locate);
   menu
     .querySelector("p")!
     .insertAdjacentHTML(
@@ -190,6 +215,7 @@ el("dive").onpointerdown = () => {
 document.querySelector("canvas")!.onpointerdown = (e) => {
   if (blocked()) return;
   const p = tap(e);
+  if (!Number.isFinite(p[0])) return;
   if (g.state === "field" || (grove && g.state === "pitch")) {
     g.target = grove && guide && dist(p, g.play.end) < 42 ? g.play.end : p;
   } else if (g.state === "hold") {
@@ -199,6 +225,19 @@ document.querySelector("canvas")!.onpointerdown = (e) => {
 };
 const joy = el("joy"),
   stick = joy.querySelector("i")!;
+function direction(x: number, y: number): [number, number] {
+  if (
+    !grove ||
+    document.body.dataset.camera !== "player" ||
+    document.body.classList.contains("flat")
+  )
+    return [x, y];
+  const a = Number(document.body.dataset.heading || 0);
+  return [
+    -x * Math.cos(a) - y * Math.sin(a),
+    x * Math.sin(a) - y * Math.cos(a),
+  ];
+}
 function steer(e: PointerEvent) {
   if (!joy.hasPointerCapture(e.pointerId) || blocked()) return;
   const r = joy.getBoundingClientRect(),
@@ -206,7 +245,7 @@ function steer(e: PointerEvent) {
     y = e.clientY - r.top - r.height / 2,
     m = r.width * 0.28,
     d = Math.max(m, Math.hypot(x, y));
-  g.axis = [x / d, y / d];
+  g.axis = direction(x / d, y / d);
   g.target = undefined;
   stick.style.transform =
     "translate(" + (x * m) / d + "px," + (y * m) / d + "px)";
@@ -223,10 +262,10 @@ joy.onlostpointercapture = () => {
 const keys = new Set<string>();
 function axis() {
   const key = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
-  g.axis = [
+  g.axis = direction(
     key("d", "arrowright") - key("a", "arrowleft"),
     key("s", "arrowdown") - key("w", "arrowup"),
-  ];
+  );
 }
 window.onkeydown = (e) => {
   if (document.querySelector("dialog[open]") || e.repeat) return;
