@@ -1,5 +1,8 @@
 # Change history
 
+## 1.0.0-alpha.1 (private)
+Clubhouse, trackpad batting, pitching, low-poly fielding preview, short games and local careers. Six-game seasons plus a championship. Simulated teammates and simplified progression.
+
 ## 0.4.0
 Added Practice Hub, batting drills, pitch movement, swing feedback and local stats. Connected the fielding meter needle.
 
