@@ -117,7 +117,11 @@ el("clear").onclick = () => {
   save();
   sync();
 };
-const blocked = () => paused || report.open || menu.open;
+const blocked = () =>
+  paused ||
+  report.open ||
+  menu.open ||
+  !!document.querySelector("#modes[open]");
 const choose = (i: number) => {
   if (!blocked()) {
     g.choose(i);
@@ -171,7 +175,7 @@ function axis() {
   ];
 }
 window.onkeydown = (e) => {
-  if (menu.open || report.open || e.repeat) return;
+  if (document.querySelector("dialog[open]") || e.repeat) return;
   const k = e.key.toLowerCase();
   if (k === " ") {
     e.preventDefault();
