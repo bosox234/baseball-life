@@ -139,28 +139,367 @@ details {
 }
 
 /* Leave room for floating browser controls even when the safe inset is zero. */
-html, body { touch-action: manipulation; }
+html,
+body {
+  touch-action: manipulation;
+}
 @media (pointer: coarse), (max-width: 640px) {
-  :root { --toolbar: max(96px, calc(env(safe-area-inset-bottom, 0px) + 60px)); }
+  :root {
+    --toolbar: max(96px, calc(env(safe-area-inset-bottom, 0px) + 60px));
+  }
   main {
     height: min(100svh, 100dvh);
     padding-bottom: var(--toolbar);
   }
-  #club { padding-bottom: calc(var(--toolbar) + 14px); }
-  #club:has(#zone) header, #club:has(#zone) h1 { margin: 0; }
-  #club:has(#zone) button { padding: 8px 4px; }
+  #club {
+    padding-bottom: calc(var(--toolbar) + 14px);
+  }
+  #club:has(#zone) header,
+  #club:has(#zone) h1 {
+    margin: 0;
+  }
+  #club:has(#zone) button {
+    padding: 8px 4px;
+  }
   #club #zone {
-    width: min(100%, max(142px, calc((100svh - 365px - var(--toolbar) - env(safe-area-inset-top, 0px)) / 0.85)));
+    width: min(
+      100%,
+      max(
+        142px,
+        calc(
+          (100svh - 365px - var(--toolbar) - env(safe-area-inset-top, 0px)) /
+            0.85
+        )
+      )
+    );
     margin: 4px auto;
   }
-  #club:has(#zone) #call { font-size: 13px; padding: 4px 0; }
-  #club:has(#zone) #bar { margin: 6px 0; }
+  #club:has(#zone) #call {
+    font-size: 13px;
+    padding: 4px 0;
+  }
+  #club:has(#zone) #bar {
+    margin: 6px 0;
+  }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   main {
     padding-bottom: max(48px, env(safe-area-inset-bottom));
-    grid-template-rows:44px 46px minmax(0,1fr) 44px;
+    grid-template-rows: 44px 46px minmax(0, 1fr) 44px;
     gap: 4px;
   }
-  main footer { height: min(112px, 30svh); }
+  main footer {
+    height: min(112px, 30svh);
+  }
+}
+
+/* Maple Grove */
+.grove {
+  background: #102c2e;
+  --edge: max(96px, calc(60px + env(safe-area-inset-bottom, 0px)));
+  --paper: #fff7dc;
+  --night: #112f36;
+  --sun: #ffd557;
+}
+.grove main {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  max-width: 900px;
+  gap: 8px;
+  padding: max(env(safe-area-inset-top), 14px) 16px var(--edge);
+  overflow: hidden;
+}
+.grove article {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: -1;
+  border-radius: 0;
+  background: #86b15d;
+}
+.grove canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.grove.flat canvas {
+  object-fit: contain;
+}
+.grove article:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #102b40aa,
+    transparent 19%,
+    transparent 64%,
+    #102d3277 79%,
+    #09252d 101%
+  );
+}
+.grove header {
+  gap: 8px;
+}
+.grove button {
+  color: var(--paper);
+  border: 1px solid #fff5;
+  box-shadow: 0 3px 0 #142f38a6;
+  background: var(--night);
+  font-weight: 800;
+  min-height: 44px;
+}
+.grove header button {
+  border-radius: 24px;
+  font-size: 13px;
+  min-width: 44px;
+}
+.grove #hub {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fffbeb;
+  font:
+    bold italic 24px Georgia,
+    serif;
+  letter-spacing: -1px;
+  text-shadow: 0 2px 4px #001f28aa;
+  padding: 2px;
+}
+.grove #settings {
+  font-size: 20px;
+  padding: 5px;
+}
+.grove #score {
+  min-height: 36px;
+  font: 800 14px system-ui;
+  background: #102f36ef;
+  border-radius: 22px;
+  border: 1px solid #ffffff40;
+  color: #fff8df;
+  gap: 8px;
+  padding: 5px 14px;
+  align-self: center;
+  box-shadow: 0 3px 10px #19373a24;
+}
+.grove #score div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.grove #score small {
+  color: #bad6cc;
+  font: 700 10px system-ui;
+  letter-spacing: 0.45px;
+  margin: 0;
+}
+.grove #type,
+.grove time {
+  display: none;
+}
+.grove #msg {
+  position: relative;
+  display: block;
+  align-self: center;
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px #0b2429;
+  background: #102d36e8;
+  max-width: 100%;
+  padding: 8px 15px;
+  border-radius: 20px;
+  margin-top: auto;
+}
+.grove footer {
+  height: clamp(94px, 15svh, 135px);
+  gap: 4px;
+}
+.grove #joy {
+  background: #102f3680;
+  border: 2px solid #ffffff80;
+}
+.grove #joy i {
+  background: #fff9e6d6;
+  border: 3px solid #fff9e6;
+}
+.grove #bags button {
+  background: #11333bcd;
+  box-shadow: none;
+}
+.grove #bags button.on,
+.grove #go,
+.grove button[value="apply"] {
+  background: var(--sun);
+  color: #1a332e;
+  border-color: #ffe69b;
+  box-shadow:
+    0 4px 0 #be7d26,
+    0 6px 15px #142f3877;
+}
+.grove #go {
+  flex: none;
+  border-radius: 26px;
+  font-size: 16px;
+  padding: 10px;
+  width: min(100%, 380px);
+  align-self: center;
+  min-height: 48px;
+}
+.grove #retry {
+  min-height: 35px;
+  font-size: 18px;
+}
+.grove #dive {
+  background: #cf4d32;
+  color: white;
+  min-width: 54px;
+}
+.grove #meter {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  align-self: center;
+  border: 2px solid var(--paper);
+  border-radius: 8px;
+}
+.grove[data-state="ready"] footer,
+.grove[data-state="end"] #joy,
+.grove[data-state="end"] #dive,
+.grove[data-state="end"] #bags {
+  display: none;
+}
+.grove[data-state="end"] footer {
+  height: auto;
+  justify-content: center;
+}
+.grove[data-state="end"] #retry {
+  border-radius: 22px;
+  width: auto;
+  padding: 6px 16px;
+  font-size: 13px;
+}
+.grove[data-state="end"] #retry:after {
+  content: "  Replay";
+}
+.grove[data-state="ready"] #msg {
+  background: none;
+  padding: 3px;
+  font-size: 15px;
+  text-shadow:
+    0 2px 4px #03262f,
+    0 1px 6px #03262f;
+}
+.grove[data-state="ready"] #msg:before {
+  content: "LITTLE LEAGUE  /  FIELDING";
+  display: block;
+  font: 800 11px system-ui;
+  color: #ffe584;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+.grove #bags button:disabled {
+  opacity: 0.75;
+}
+@media (max-width: 370px), (max-height: 650px) {
+  .grove main {
+    gap: 5px;
+    padding-inline: 9px;
+  }
+  .grove #score {
+    gap: 6px;
+    padding: 4px 10px;
+  }
+  .grove #score small {
+    font-size: 9px;
+  }
+  .grove #msg {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  .grove #go {
+    min-height: 44px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .grove main {
+    padding: 6px max(14px, env(safe-area-inset-right)) 50px;
+    gap: 4px;
+  }
+  .grove #score {
+    position: absolute;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .grove footer {
+    position: absolute;
+    bottom: 56px;
+    left: 14px;
+    right: 14px;
+    height: 96px;
+    pointer-events: none;
+  }
+  .grove footer > * {
+    pointer-events: auto;
+  }
+  .grove #go {
+    width: 170px;
+  }
+  .grove #msg {
+    max-width: 45%;
+  }
+  .grove aside {
+    position: absolute;
+    right: 100px;
+    bottom: 0;
+  }
+  .grove #retry,
+  .grove[data-state="end"] footer {
+    display: none;
+  }
+  .grove[data-state="ready"] #msg:before {
+    display: none;
+  }
+}
+.grove:not([data-state="ready"]):not([data-state="end"]) footer {
+  margin-top: auto;
+}
+.grove:not([data-state="ready"]):not([data-state="end"]) #msg {
+  margin-top: 0;
+}
+.grove:not([data-state="ready"]):not([data-state="end"]) #score {
+  display: none;
+}
+.grove #bags button.on {
+  animation: base-pulse 1s infinite alternate;
+}
+@keyframes base-pulse {
+  to {
+    box-shadow:
+      0 0 0 5px #ffd55766,
+      0 3px 0 #ce8e31;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grove #bags button.on {
+    animation: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .grove #go {
+    margin-top: auto;
+  }
+  .grove #score {
+    display: none;
+  }
+  .grove #msg {
+    margin-top: auto;
+  }
 }
