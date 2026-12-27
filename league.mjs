@@ -73,7 +73,7 @@ function hub() {
       btn("batting", "Batting") +
       btn("pitching", "Pitching") +
       btn("fielding", "Fielding · Dots") +
-      btn("stadium", "Fielding · 3D") +
+      btn("stadium", "Maple Grove") +
       '</div><h3>Save slots</h3><div class="pair">' +
       [1, 2, 3]
         .map((i) =>
