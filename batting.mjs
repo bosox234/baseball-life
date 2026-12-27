@@ -37,11 +37,11 @@ function setup() {
   $("settings").textContent = "Help";
   $("settings").ariaLabel = "Help";
   $("menu").innerHTML =
-    '<form method="dialog"><h2>Batting practice</h2><p>Drag the pad or tap the zone to aim. Swing as the ball reaches the plate and the timing bar fills. Leave pitches outside the box.</p><p>Contact gives more reach. Power needs precise timing. A foul bunt with two strikes is an out.</p><p>Arrow keys aim. Space starts a pitch or swings for contact. P for power, B for bunt.</p><button>Return</button></form>';
+    '<form method="dialog"><h2>Batting practice</h2><p>Swipe anywhere on the trackpad to move the ring. Lift and swipe again to keep moving. Tap the field for direct aim. Swing as the ball reaches the plate and the timing bar fills. Leave pitches outside the box.</p><p>Contact gives more reach. Power needs precise timing. A foul bunt with two strikes is an out.</p><p>Arrow keys aim. Space starts a pitch or swings for contact. P for power, B for bunt.</p><label><input id="assist" type="checkbox" checked> Rookie mode</label><p>Slower pitches, a blue target and more forgiving swings. Turn off between pitches for normal difficulty.</p><button>Return</button></form>';
   $("settings").onclick = () => $("menu").showModal();
   $("report").querySelector("h2").textContent = "Batting stats";
   document.querySelector("footer").innerHTML =
-    '<div id="joy" style="height:min(100%,35vw);border-radius:22%;background:linear-gradient(90deg,transparent 49%,#547080 50%,transparent 51%),linear-gradient(transparent 49%,#547080 50%,transparent 51%),#192839"><i style="width:24%;height:24%"></i></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="on" style="grid-column:span 2">Contact</button><button>Power</button><button>Bunt</button></div>';
+    '<div id="trackpad" aria-label="Batting trackpad" style="flex:1;height:95%;margin-right:10px;position:relative;border-radius:18px;border:1px solid #49657a;background:radial-gradient(#40586b 1px,transparent 1.5px) 0 0/14px 14px,#142434;display:grid;place-items:center"><small style="background:#142434;padding:4px">Swipe to aim</small><i style="position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:3px solid #ffdb68;border-radius:50%;background:#142434"></i></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="on" style="grid-column:span 2">Contact</button><button>Power</button><button>Bunt</button></div>';
   let stats = { ab: 0, h: 0, hr: 0, k: 0, bb: 0, pitches: 0 };
   try {
     Object.assign(stats, JSON.parse(localStorage.bat04));
@@ -111,34 +111,64 @@ function setup() {
     if (swing && phase !== "ready") return;
     X = Math.max(285, Math.min(675, a));
     Y = Math.max(200, Math.min(640, d));
-    $("joy").firstChild.style.transform =
-      "translate(" + (X - 480) * 0.8 + "%," + (Y - 420) * 0.7 + "%)";
+    const cursor = pad.querySelector("i");
+    cursor.style.left = 50 + ((X - 480) * 38) / 195 + "%";
+    cursor.style.top = 50 + ((Y - 420) * 38) / 220 + "%";
     paint();
   }
-  for (const pad of [canvas, $("joy")]) {
-    pad.onpointerdown = (e) => {
-      pad.setPointerCapture(e.pointerId);
-      pad.onpointermove(e);
-    };
-    pad.onpointermove = (e) => {
-      if (!pad.hasPointerCapture(e.pointerId)) return;
-      const r = pad.getBoundingClientRect(),
-        z = Math.min(r.width / 960, r.height / 765);
-      const dx = e.clientX - r.left - r.width / 2,
-        dy = e.clientY - r.top - r.height / 2;
-      if (pad === canvas) aim(480 + dx / z, 382.5 + dy / z);
-      else aim(480 + (390 * dx) / r.width, 420 + (440 * dy) / r.height);
-    };
-  }
+  const pad = $("trackpad");
+  let finger = null,
+    prevX = 0,
+    prevY = 0,
+    rookie = true;
+  pad.onpointerdown = (e) => {
+    if (finger !== null) return;
+    finger = e.pointerId;
+    pad.setPointerCapture(finger);
+    prevX = e.clientX;
+    prevY = e.clientY;
+    pad.style.borderColor = "#bbf594";
+  };
+  pad.onpointermove = (e) => {
+    if (e.pointerId !== finger) return;
+    const gain =
+      360 / Math.max(100, Math.min(pad.clientWidth, pad.clientHeight));
+    aim(X + (e.clientX - prevX) * gain, Y + (e.clientY - prevY) * gain);
+    prevX = e.clientX;
+    prevY = e.clientY;
+  };
+  pad.onpointerup =
+    pad.onpointercancel =
+    pad.onlostpointercapture =
+      (e) => {
+        if (e.pointerId === finger) {
+          finger = null;
+          pad.style.borderColor = "#49657a";
+        }
+      };
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    canvas.onpointermove(e);
+  };
+  canvas.onpointermove = (e) => {
+    if (!canvas.hasPointerCapture(e.pointerId)) return;
+    const r = canvas.getBoundingClientRect(),
+      z = Math.min(r.width / 960, r.height / 765);
+    aim(
+      480 + (e.clientX - r.left - r.width / 2) / z,
+      382.5 + (e.clientY - r.top - r.height / 2) / z,
+    );
+  };
   function start() {
     if (phase !== "ready") return;
     kind = Math.floor(Math.random() * 3);
-    duration = [880, 1040, 1160][kind];
+    rookie = $("assist").checked;
+    duration = (rookie ? [1400, 1600, 1750] : [880, 1040, 1160])[kind];
     x = Math.round((Math.random() - 0.5) * 300);
     y = Math.round((Math.random() - 0.5) * 360);
     $("type").textContent = ["Fastball", "Slider", "Curveball"][kind];
     document.querySelector("time").textContent = [96, 85, 76][kind] + " mph";
-    $("msg").textContent = "Aim and swing as the bar fills";
+    $("msg").textContent = "Swing as the bar fills";
     seen = true;
     phase = "pitch";
     swing = "";
@@ -178,15 +208,15 @@ function setup() {
     if (!document.hidden && !document.querySelector("dialog[open]"))
       t += Math.min(60, now - last);
     last = now;
-    if (phase === "pitch" && t >= duration + (swing ? 0 : 175)) {
+    if (phase === "pitch" && t >= duration + (swing ? 0 : rookie ? 275 : 175)) {
       const r = resolve(
         b,
         s,
         x,
         y,
         swing,
-        delta,
-        Math.hypot(X - 480 - x, Y - 420 - y),
+        delta / (rookie ? 1.6 : 1),
+        Math.hypot(X - 480 - x, Y - 420 - y) / (rookie ? 1.55 : 1),
       );
       b = r.b;
       s = r.s;
@@ -258,6 +288,12 @@ function setup() {
     const u = phase === "pitch" ? Math.min(1, t / duration) : 1;
     rect("#102237", 270, 723, 420, 15);
     if (phase === "pitch") rect("#bcf591", 270, 723, 420 * u, 15);
+    if (rookie && phase === "pitch") {
+      dot("#77ddff66", 480 + x, 420 + y, 37);
+      dot("#8ceaff", 480 + x, 420 + y, 12);
+      if (Math.abs(t - duration) < 145 && !swing)
+        $("msg").textContent = "Swing now!";
+    }
     c.strokeStyle = "#ffdb68";
     c.lineWidth = 7;
     c.beginPath();
@@ -282,7 +318,7 @@ function setup() {
   }
   $("type").textContent = "Batting practice";
   document.querySelector("time").textContent = "0.4";
-  $("msg").textContent = "Drag the pad to aim · Tap Help for controls";
+  $("msg").textContent = "Swipe to aim · Match the blue target";
   sync();
   paint();
 }
