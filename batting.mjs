@@ -42,9 +42,14 @@ function setup() {
   $("report").querySelector("h2").textContent = "Batting stats";
   document.querySelector("footer").innerHTML =
     '<div id="trackpad" aria-label="Batting trackpad" style="flex:1;height:95%;margin-right:10px;position:relative;border-radius:18px;border:1px solid #49657a;background:radial-gradient(#40586b 1px,transparent 1.5px) 0 0/14px 14px,#142434;display:grid;place-items:center"><small style="background:#142434;padding:4px">Swipe to aim</small><i style="position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:3px solid #ffdb68;border-radius:50%;background:#142434"></i></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="on" style="grid-column:span 2">Contact</button><button>Power</button><button>Bunt</button></div>';
+  const match = window.match;
+  let ended = false;
   let stats = { ab: 0, h: 0, hr: 0, k: 0, bb: 0, pitches: 0 };
   try {
-    Object.assign(stats, JSON.parse(localStorage.bat04));
+    Object.assign(
+      stats,
+      JSON.parse(localStorage[match ? "blMatchStats" : "bat04"]),
+    );
   } catch {}
   let b = 0,
     s = 0,
@@ -61,6 +66,11 @@ function setup() {
     flight = 0,
     last = 0,
     kind = 0;
+  if (match) {
+    b = match.g.balls;
+    s = match.g.strikes;
+    $("stats").hidden = true;
+  }
   const buttons = document.querySelectorAll("footer button");
   function sync() {
     $("score").innerHTML = [
@@ -75,6 +85,7 @@ function setup() {
       .map(([k, v]) => "<div><small>" + k + "</small>" + v + "</div>")
       .join("");
     buttons.forEach((btn) => (btn.disabled = phase !== "pitch" || !!swing));
+    if (ended) return;
     $("go").disabled = phase !== "ready";
     $("go").textContent =
       phase === "ready"
@@ -104,7 +115,7 @@ function setup() {
   };
   function save() {
     try {
-      localStorage.bat04 = JSON.stringify(stats);
+      localStorage[match ? "blMatchStats" : "bat04"] = JSON.stringify(stats);
     } catch {}
   }
   function aim(a, d) {
@@ -160,7 +171,7 @@ function setup() {
     );
   };
   function start() {
-    if (phase !== "ready") return;
+    if (ended || phase !== "ready") return;
     kind = Math.floor(Math.random() * 3);
     rookie = $("assist").checked;
     duration = (rookie ? [1400, 1600, 1750] : [880, 1040, 1160])[kind];
@@ -216,10 +227,17 @@ function setup() {
         y,
         swing,
         delta / (rookie ? 1.6 : 1),
-        Math.hypot(X - 480 - x, Y - 420 - y) / (rookie ? 1.55 : 1),
+        Math.hypot(X - 480 - x, Y - 420 - y) /
+          (rookie ? 1.55 : 1) /
+          (match ? match.p.bat / 45 : 1),
       );
       b = r.b;
       s = r.s;
+      if (match) {
+        match.g.balls = b;
+        match.g.strikes = s;
+        match.save();
+      }
       stats.pitches++;
       if (r.done) {
         if (r.result === "Walk") stats.bb++;
@@ -240,6 +258,10 @@ function setup() {
                 (delta < 0 ? "early" : "late"))
           : "") +
         (r.distance ? " · " + r.distance + " ft" : "");
+      if (match && r.done) {
+        ended = true;
+        match.finish(r.result);
+      }
       flight = r.distance;
       phase = flight ? "flight" : "ready";
       t = 0;
