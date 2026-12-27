@@ -1,12 +1,12 @@
 {
   "name": "baseball-life",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build --base=./",
-    "test": "node --test scoring.test.mjs fielding.test.mjs",
+    "test": "node --test scoring.test.mjs fielding.test.mjs batting.test.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
