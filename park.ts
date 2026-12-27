@@ -120,7 +120,7 @@ export function park(c: CanvasRenderingContext2D, g: Fielding, guide: boolean) {
   }
   path("#c78656", [
     [320, 462, 0],
-    ...Array.from({ length: 33 }, (_, i) => fence(i, 245)),
+    ...Array.from({ length: 33 }, (_, i) => fence(i, 314)),
   ]);
   path("#489455", [
     [200, 318, 0],
