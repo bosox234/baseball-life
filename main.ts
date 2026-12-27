@@ -6,13 +6,35 @@ const select = (id: string) => el(id) as HTMLSelectElement;
 const menu = el("menu") as HTMLDialogElement,
   report = el("report") as HTMLDialogElement;
 const match = (window as any).match;
+const grove = document.body.classList.contains("grove");
+if (grove) {
+  document.title = "Maple Grove | Baseball Life";
+  menu
+    .querySelector("p")!
+    .insertAdjacentHTML(
+      "afterend",
+      '<label><input type="checkbox" id="sounds" checked> Bat and glove sounds</label>',
+    );
+  menu.querySelector("h2")!.textContent = "Maple Grove";
+  el("settings").setAttribute("aria-label", "Practice settings");
+  if (!match) el("hub").textContent = "Maple Grove ▾";
+  document
+    .querySelector("main")!
+    .insertBefore(el("msg"), document.querySelector("footer"));
+  el("msg").after(el("meter"));
+  el("msg").setAttribute("aria-live", "polite");
+}
 let pos = match ? labels.indexOf(match.p.position) : 5,
   mode = match ? "Grounder" : "Mixed",
-  speed = match ? 0.86 : 1,
-  difficulty = match ? 36 / match.p.glove : 1,
+  speed = match ? 0.86 : grove ? 0.75 : 1,
+  difficulty = match ? 36 / match.p.glove : grove ? 0.78 : 1,
   timed = false,
   guide = true,
   paused = false;
+if (grove && !match) {
+  select("pace").value = "0.75";
+  select("difficulty").value = ".78";
+}
 let g = new Fielding(pos, drill(pos, mode, difficulty), timed);
 g.state = "ready";
 type RecordLine = { title: string; credit: string; outs: number };
@@ -32,10 +54,11 @@ function sync() {
     done = g.state === "end",
     hold = g.state === "hold",
     meter = g.state === "meter";
+  if (grove) document.body.dataset.state = g.state;
   el("score").innerHTML = [
-    ["Position", labels[pos]],
+    [grove ? "Pos" : "Position", labels[pos]],
     ["Plays", records.length],
-    ["Team outs", records.reduce((n, r) => n + r.outs, 0)],
+    [grove ? "Outs" : "Team outs", records.reduce((n, r) => n + r.outs, 0)],
     ["Assists", count("Assist")],
   ]
     .map(([k, v]) => "<div><small>" + k + "</small>" + v + "</div>")
@@ -43,12 +66,22 @@ function sync() {
   el("msg").textContent = paused
     ? "Paused"
     : ready
-      ? "Move with the stick or tap the field"
-      : g.message;
+      ? grove
+        ? "Tap the grass to move your fielder"
+        : "Move with the stick or tap the field"
+      : grove && guide && g.state === "field"
+        ? "Run to the white ring"
+        : grove && guide && hold
+          ? g.play.double
+            ? "Tap 2B for the force"
+            : "Tap 1B to throw"
+          : g.message;
   el("go").textContent = paused
     ? "Resume"
     : ready
-      ? "Start practice ▶"
+      ? grove
+        ? "Start practice  ›"
+        : "Start practice ▶"
       : done
         ? "Next play →"
         : meter
@@ -58,6 +91,13 @@ function sync() {
   el("meter").hidden = !meter;
   el("dive").toggleAttribute("disabled", g.state !== "field" || paused);
   el("retry").toggleAttribute("disabled", ready);
+  if (grove)
+    document
+      .querySelectorAll<HTMLButtonElement>("#bags button")
+      .forEach((b, i) => {
+        b.disabled =
+          paused || !hold || (i !== 0 && !(i === 1 && g.play.double));
+      });
   document
     .querySelectorAll("#bags button")
     .forEach((b, i) =>
@@ -65,12 +105,23 @@ function sync() {
     );
   draw(g, guide);
 }
+let opening = grove && !match;
 function start(repeat = false) {
-  g = new Fielding(pos, repeat ? g.play : drill(pos, mode, difficulty), timed);
+  const play = repeat ? g.play : drill(pos, mode, difficulty);
+  // Give new shortstops a predictable ground ball before mixing in fly balls.
+  if (opening && pos === 5 && mode === "Mixed" && !repeat && !records.length) {
+    play.kind = "Grounder";
+    play.end = [239, 211];
+    play.duration = 2.65;
+    play.run = 6;
+  }
+  opening = false;
+  g = new Fielding(pos, play, timed);
   paused = false;
   sync();
 }
 function action() {
+  if (grove) enableAudio();
   if (paused) paused = false;
   else if (["ready", "end"].includes(g.state)) return start();
   else if (g.state === "meter")
@@ -86,6 +137,7 @@ el("settings").onclick = () => {
 };
 menu.onclose = () => {
   if (menu.returnValue === "apply") {
+    opening = false;
     pos = select("pos").selectedIndex;
     mode = select("mode").value;
     speed = +select("pace").value;
@@ -138,8 +190,9 @@ el("dive").onpointerdown = () => {
 document.querySelector("canvas")!.onpointerdown = (e) => {
   if (blocked()) return;
   const p = tap(e);
-  if (g.state === "field") g.target = p;
-  else if (g.state === "hold") {
+  if (g.state === "field" || (grove && g.state === "pitch")) {
+    g.target = grove && guide && dist(p, g.play.end) < 42 ? g.play.end : p;
+  } else if (g.state === "hold") {
     let i = bases.findIndex((b) => dist(p, b) < 50);
     if (i >= 0) choose(i);
   }
@@ -206,6 +259,33 @@ if (match) {
   for (const id of ["stats", "settings", "retry"])
     el(id).style.visibility = "hidden";
 }
+let audio: AudioContext | undefined;
+function enableAudio() {
+  if (!(el("sounds") as HTMLInputElement)?.checked) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") void audio.resume();
+  } catch {}
+}
+function impact(bat: boolean) {
+  if (!audio || !(el("sounds") as HTMLInputElement)?.checked) return;
+  const n = audio.createBuffer(
+    1,
+    Math.floor(audio.sampleRate * 0.12),
+    audio.sampleRate,
+  );
+  const data = n.getChannelData(0);
+  for (let i = 0; i < data.length; i++)
+    data[i] =
+      (Math.random() - 0.5) * Math.exp((-i / data.length) * (bat ? 11 : 6));
+  const source = audio.createBufferSource(),
+    filter = audio.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = bat ? 3900 : 660;
+  source.buffer = n;
+  source.connect(filter).connect(audio.destination);
+  source.start();
+}
 let last = 0;
 function frame(now: number) {
   let dt = Math.min(0.05, (now - last) / 1000) * speed;
@@ -221,13 +301,19 @@ function frame(now: number) {
         records.push({ title: g.message, credit: g.credit, outs: g.outs });
       save();
     }
+    if (grove && before !== g.state) {
+      if (before === "pitch") impact(true);
+      if ((before === "field" && g.owner !== -1) || before === "throw")
+        impact(false);
+    }
     if (before !== g.state) sync();
+    else draw(g, guide);
     if (match && g.state === "end") match.finish(g.outs ? "Out" : "Single");
     if (g.state === "meter") el("needle").style.left = g.meter * 99 + "%";
-    draw(g, guide);
   }
-  document.querySelector("time")!.textContent =
-    Math.max(0, g.time).toFixed(2) + "s";
+  if (!grove)
+    document.querySelector("time")!.textContent =
+      Math.max(0, g.time).toFixed(2) + "s";
   requestAnimationFrame(frame);
 }
 sync();
