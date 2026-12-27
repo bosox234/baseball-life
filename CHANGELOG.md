@@ -1,5 +1,8 @@
 # Change history
 
+## 0.4.0
+Added Practice Hub, batting drills, pitch movement, swing feedback and local stats. Connected the fielding meter needle.
+
 ## 0.3.2
 Moved fielding practice into TypeScript modules. Added persistent local practice stats and receiver checks. Added mobile layout checks and a Pages workflow.
 
