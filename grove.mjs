@@ -215,6 +215,13 @@ export function build(canvas, plateMode = false) {
       [320, 439],
       [199, 318],
     ]);
+    c.save();
+    c.clip();
+    for (let x = 64; x < 480; x += 40) {
+      path("#fffabc15", [[x, 160], [x + 300, 460]], 20);
+      path("#104c3614", [[x + 160, 160], [x - 140, 460]], 20);
+    }
+    c.restore();
     circle(dirt, 320, 339, 23);
     for (let i = 0; i < 44000; i++) {
       let x = rand() * 1100 - 200,
@@ -485,6 +492,7 @@ export function build(canvas, plateMode = false) {
     orb(head, skin, 0, 3, 0, 9.3, 8.8, 8.9);
     orb(head, "#472b2c", 0, 3, -2, 9.5, 8, 7.4);
     orb(head, cap, 0, 9, 0, 10.4, 7.2, 10.4);
+    orb(head, cap, 0, 16, 0, 1.45, 0.9, 1.45);
     orb(head, cap, 0, 6, 7, 10, 1.4, 8);
     orb(head, white, 0, 10, 10, 2.2, 2.3, 0.6);
     if (plateMode && (i === 1 || i === 11)) {
@@ -539,6 +547,7 @@ export function build(canvas, plateMode = false) {
       legs.push(leg);
       const arm = group(body, s * 6, 9, 0);
       orb(arm, cap, 0, -2, 0, 3.5, 4.6, 3.5);
+      orb(arm, white, 0, -4, 0, 3.27, 0.55, 3.27);
       orb(arm, skin, 0, -7, 0, 2.7, 4.5, 2.7);
       if (s === -1 && !runner) {
         orb(arm, "#763616", 0, -11, 2, 5.4, 6, 4);
@@ -687,6 +696,59 @@ export function build(canvas, plateMode = false) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let heading = 0,
     lastCamera = "";
+  const radar = document.createElement("canvas");
+  radar.width = 320;
+  radar.height = 240;
+  radar.id = "fieldMap";
+  radar.setAttribute("aria-label", "Field map. You are gold, runners red and ball white.");
+  if (!plateMode) document.querySelector("main").append(radar);
+  const ctx = radar.getContext("2d");
+  function fieldMap(g, players, guide) {
+    const c = ctx;
+    c.setTransform(.45, 0, 0, .45, 16, 8);
+    c.clearRect(-35, -17, 710, 533);
+    c.beginPath();
+    c.moveTo(...home);
+    c.arc(...home, 425, -Math.PI*.75, -Math.PI*.25);
+    c.closePath();
+    c.fillStyle = "#337561";
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = "#a4c9ac";
+    c.stroke();
+    c.beginPath();
+    c.moveTo(...home);
+    for (const base of bases) c.lineTo(...base);
+    c.strokeStyle = "#eab078";
+    c.lineWidth = 17;
+    c.stroke();
+    for (const [x,y] of bases) {
+      c.fillStyle = "#fff7db";
+      c.fillRect(x-11,y-11,22,22);
+    }
+    function dot([x,y],radius,color) {
+      c.beginPath();
+      c.arc(x,y,radius,0,2*PI);
+      c.fillStyle = color;
+      c.fill();
+      c.strokeStyle = "#0b2832";
+      c.lineWidth = 5;
+      c.stroke();
+    }
+    players.forEach((p,i)=>{
+      if (i === g.pos || (i === 10 && (!g.play.double || g.outs))) return;
+      dot(p, i < 9 ? 13 : 18, i < 9 ? "#80cdff" : "#ff695a");
+    });
+    if (guide && g.state === "field" && g.time >= 0) {
+      c.beginPath();
+      c.arc(...g.play.end,26,0,2*PI);
+      c.strokeStyle = "#ffea77";
+      c.lineWidth = 7;
+      c.stroke();
+    }
+    dot(players[g.pos],22,"#ffd442");
+    if (g.state !== "ready" && g.time >= 0) dot(g.ball,15,"white");
+  }
   function draw(g, guide) {
     const now = performance.now(),
       dt = Math.min(0.08, (now - last) / 1000);
@@ -821,6 +883,7 @@ export function build(canvas, plateMode = false) {
       t < 0 ? [290, 457] : mix(home, bases[0], r),
       mix(bases[0], bases[1], clamp(r / 0.94)),
     ];
+    if (shoulder) fieldMap(g, players, guide);
     kids.forEach((k, i) => {
       const { root, arms, legs, body, head, bat } = k,
         [x, z] = players[i];
@@ -917,11 +980,10 @@ export function build(canvas, plateMode = false) {
     if (g.target) tapMark.position.set(g.target[0], 1, g.target[1]);
     ball.scale.setScalar(shoulder ? 3.7 : 6);
     shadow.scale.setScalar(shoulder ? 0.7 : 1);
-    ball.visible = shadow.visible = !idle;
+    ball.visible = shadow.visible = !idle && g.state !== "hold" && g.state !== "meter";
     const pitchProgress = clamp((t + 0.62) / 0.62);
     const lift = t < 0 ? 18 + Math.sin(PI * pitchProgress) * 13 : g.height + 9;
     ball.position.set(g.ball[0], lift, g.ball[1]);
-    if (g.state === "hold" || g.state === "meter") ball.position.y = 18;
     shadow.position.set(g.ball[0], 0.8, g.ball[1]);
     dust.forEach((m, i) => {
       const f = (t / g.play.run - 0.89) * 9;
