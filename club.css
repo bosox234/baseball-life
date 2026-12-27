@@ -1,0 +1,139 @@
+body:has(#club) {
+  background:
+    radial-gradient(ellipse at 80% 0, #1d3546, transparent 55%), #091321;
+}
+#club,
+#club * {
+  touch-action: manipulation;
+}
+#club {
+  margin: auto;
+  max-width: 520px;
+  padding: max(14px, env(safe-area-inset-top)) 18px 48px;
+  line-height: 1.45;
+}
+#club header {
+  margin-bottom: 18px;
+}
+#club h1 {
+  font-size: clamp(23px, 6vw, 36px);
+  letter-spacing: -1px;
+  margin: 8px 0 16px;
+}
+#club h2 {
+  font: italic 900 32px system-ui;
+  margin: 8px 0;
+  text-shadow: 0 2px 12px #000;
+}
+#club h3,
+#club label {
+  display: block;
+  color: #9bbed3;
+  letter-spacing: 1.4px;
+  font: 700 12px monospace;
+  text-transform: uppercase;
+  margin: 21px 0 9px;
+}
+#club button,
+#club input,
+#club summary {
+  width: 100%;
+  display: block;
+  font: 650 15px system-ui;
+  padding: 13px;
+  border-radius: 13px;
+  margin: 4px 0;
+}
+#club input {
+  background: #fff;
+  color: #122234;
+  margin-top: 8px;
+  user-select: text;
+}
+#club header button {
+  width: auto;
+}
+#club .pair {
+  display: grid;
+  gap: 0 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.park {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 26px 18px;
+  background:
+    linear-gradient(110deg, #102338fa, #10233840),
+    linear-gradient(#edae78 35%, #304455 35% 49%, #f1cb78 49% 50%, #21704e 50%);
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+.park:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 96px;
+  height: 96px;
+  background: #357955;
+  border: 16px solid #b78559;
+  right: 8px;
+  bottom: -49px;
+  transform: scaleY(0.65) rotate(45deg);
+  box-shadow: 0 0 0 2px white;
+}
+.park small {
+  color: #c5f59c;
+}
+.row,
+details {
+  padding: 12px 4px;
+  border-bottom: 1px solid #324356;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+}
+#club #zone {
+  height: auto;
+  touch-action: none;
+  border-radius: 18px;
+  margin-top: 10px;
+  display: block;
+}
+#call {
+  text-align: center;
+  color: #bbf594;
+  padding: 8px 0;
+  font-size: 14px;
+}
+#bar {
+  position: relative;
+  height: 14px;
+  border-radius: 9px;
+  margin: 10px 0;
+  background: linear-gradient(90deg, #495e72 40%, #aef57f 40% 60%, #495e72 60%);
+}
+#bar i {
+  position: absolute;
+  width: 5px;
+  top: -4px;
+  height: 22px;
+  background: white;
+}
+@media (max-height: 740px) {
+  #club:has(#zone) {
+    padding-top: 3px;
+  }
+  #club:has(#zone) header,
+  #club:has(#zone) h1 {
+    margin: 0;
+  }
+  #club #zone {
+    width: min(100%, 40dvh);
+    margin: 5px auto;
+  }
+  #club:has(#zone) button {
+    padding: 8px;
+  }
+}
