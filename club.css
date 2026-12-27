@@ -137,3 +137,30 @@ details {
     padding: 8px;
   }
 }
+
+/* Leave room for floating browser controls even when the safe inset is zero. */
+html, body { touch-action: manipulation; }
+@media (pointer: coarse), (max-width: 640px) {
+  :root { --toolbar: max(96px, calc(env(safe-area-inset-bottom, 0px) + 60px)); }
+  main {
+    height: min(100svh, 100dvh);
+    padding-bottom: var(--toolbar);
+  }
+  #club { padding-bottom: calc(var(--toolbar) + 14px); }
+  #club:has(#zone) header, #club:has(#zone) h1 { margin: 0; }
+  #club:has(#zone) button { padding: 8px 4px; }
+  #club #zone {
+    width: min(100%, max(142px, calc((100svh - 365px - var(--toolbar) - env(safe-area-inset-top, 0px)) / 0.85)));
+    margin: 4px auto;
+  }
+  #club:has(#zone) #call { font-size: 13px; padding: 4px 0; }
+  #club:has(#zone) #bar { margin: 6px 0; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  main {
+    padding-bottom: max(48px, env(safe-area-inset-bottom));
+    grid-template-rows:44px 46px minmax(0,1fr) 44px;
+    gap: 4px;
+  }
+  main footer { height: min(112px, 30svh); }
+}
