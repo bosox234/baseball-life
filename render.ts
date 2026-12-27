@@ -5,7 +5,40 @@ import type { Fielding } from "./fielding";
 const canvas = document.querySelector("canvas")!,
   c = canvas.getContext("2d")!;
 c.scale(1.5, 1.5);
+let world:
+  | { tap: (e: PointerEvent) => Pt; draw: (g: Fielding, b: boolean) => void }
+  | undefined;
+let current: Fielding,
+  guided = true;
+if (three) {
+  document.body.classList.add("grove", "flat");
+  // The original projection remains available when WebGL is unavailable.
+  // @ts-ignore Local Three.js scene loaded only for the stadium.
+  import("./grove.mjs")
+    .then(({ build }) => {
+      const next = canvas.cloneNode(false) as HTMLCanvasElement;
+      const scene = build(next);
+      next.onpointerdown = canvas.onpointerdown;
+      canvas.replaceWith(next);
+      world = scene;
+      document.body.classList.remove("flat");
+      new ResizeObserver(() => {
+        if (current) scene.draw(current, guided);
+      }).observe(next);
+      next.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        world = undefined;
+        next.replaceWith(canvas);
+        document.body.classList.add("flat");
+        draw(current, guided);
+      });
+    })
+    .catch(() => {
+      document.body.classList.add("flat");
+    });
+}
 export function tap(e: PointerEvent): Pt {
+  if (world) return world.tap(e);
   const r = canvas.getBoundingClientRect(),
     s = Math.min(r.width / 640, r.height / 510);
   const pt: Pt = [
@@ -27,6 +60,9 @@ function dot(p: Pt, r: number, color: string, ring = false) {
   }
 }
 export function draw(g: Fielding, guide: boolean) {
+  current = g;
+  guided = guide;
+  if (world) return world.draw(g, guide);
   if (three) return park(c, g, guide);
   c.clearRect(0, 0, 640, 510);
   for (const [r, color] of [
