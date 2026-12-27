@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Baseball Life | Fielding</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <button id="settings" aria-label="Settings">☰</button
+        ><strong>Baseball<span>Life</span></strong
+        ><button id="stats">Stats</button>
+      </header>
+      <section id="score"></section>
+      <article>
+        <small id="type">FIELDING PRACTICE</small><time>0.00s</time
+        ><canvas width="960" height="765"></canvas>
+        <div id="meter" hidden><i></i></div>
+        <b id="msg">Move the yellow-ringed player</b>
+      </article>
+      <footer>
+        <div id="joy"><i></i></div>
+        <aside>
+          <button id="dive">Dive</button
+          ><button id="retry" aria-label="Repeat play">↻</button>
+        </aside>
+        <div id="bags">
+          <button>1B</button><button>2B</button><button>3B</button
+          ><button>H</button>
+        </div>
+      </footer>
+      <button id="go">Start practice ▶</button>
+    </main>
+    <dialog id="menu">
+      <form method="dialog">
+        <h2>Fielding practice</h2>
+        Position<select id="pos">
+          <option>Pitcher</option>
+          <option>Catcher</option>
+          <option>First base</option>
+          <option>Second base</option>
+          <option>Third base</option>
+          <option selected>Shortstop</option>
+          <option>Left field</option>
+          <option>Centre field</option>
+          <option>Right field</option>
+        </select>
+        Drill<select id="mode">
+          <option>Mixed</option>
+          <option>Grounder</option>
+          <option>Line drive</option>
+          <option>Fly ball</option>
+          <option>Deep fly</option>
+          <option>Double play</option>
+          <option>Full field</option>
+        </select>
+        Difficulty<select id="difficulty">
+          <option value=".78">Rookie</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.2">All-star</option>
+        </select>
+        Speed<select id="pace">
+          <option>0.5</option>
+          <option>0.75</option>
+          <option selected>1</option>
+          <option>1.25</option>
+        </select>
+        <p>
+          <label
+            ><input type="checkbox" id="guide" checked /> Landing guide</label
+          >　<label><input type="checkbox" id="timed" /> Throw meter</label>
+        </p>
+        <p>
+          Drag the stick or tap to run. Dive for extra reach. Tap a green base
+          to throw. ↻ repeats the same play.
+        </p>
+        <button value="apply">Apply & reset</button> <button>Cancel</button>
+      </form>
+    </dialog>
+    <dialog id="report">
+      <h2>Practice stats</h2>
+      <div id="details"></div>
+      <form method="dialog">
+        <button id="clear">Clear stats</button> <button>Return</button>
+      </form>
+    </dialog>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

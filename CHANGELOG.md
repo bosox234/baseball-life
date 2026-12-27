@@ -1,0 +1,15 @@
+# Change history
+
+## 0.3.2
+Moved fielding practice into TypeScript modules. Added persistent local practice stats and receiver checks. Added mobile layout checks and a Pages workflow.
+
+## foundation-1
+Initial versioned design, backlog, phone checks and independent scoring tests. No gameplay change.
+
+## Earlier chat prototypes
+- 0.3.1 added a portrait layout, joystick, thumb controls and menu sheets.
+- 0.3 isolated fielding drills, repeated plays, dives and throws.
+- 0.2 showed live statistics, season history and level splits.
+- 0.1 introduced three-inning games and player creation.
+
+These entries describe separate previews. None are Git releases.
