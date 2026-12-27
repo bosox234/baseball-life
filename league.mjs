@@ -45,7 +45,7 @@ const score = () =>
   " · " +
   g.outs +
   " out · " +
-  [2, 1, 4].map((v) => (v & g.bases ? "◆" : "◇")).join("");
+  [4, 2, 1].map((v) => (v & g.bases ? "◆" : "◇")).join("");
 function record(r, who) {
   play(g, r, who);
   save();
