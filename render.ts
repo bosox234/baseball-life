@@ -1,3 +1,5 @@
+import { park, ground } from "./park";
+const three = ["?stadium", "?matchfield"].includes(location.search);
 import { type Pt, bases, home, spots, mix, clamp, labels } from "./physics";
 import type { Fielding } from "./fielding";
 const canvas = document.querySelector("canvas")!,
@@ -6,10 +8,11 @@ c.scale(1.5, 1.5);
 export function tap(e: PointerEvent): Pt {
   const r = canvas.getBoundingClientRect(),
     s = Math.min(r.width / 640, r.height / 510);
-  return [
+  const pt: Pt = [
     (e.clientX - r.left - r.width / 2) / s + 320,
     (e.clientY - r.top - r.height / 2) / s + 255,
   ];
+  return three ? ground(...pt) : pt;
 }
 function dot(p: Pt, r: number, color: string, ring = false) {
   c.beginPath();
@@ -24,6 +27,7 @@ function dot(p: Pt, r: number, color: string, ring = false) {
   }
 }
 export function draw(g: Fielding, guide: boolean) {
+  if (three) return park(c, g, guide);
   c.clearRect(0, 0, 640, 510);
   for (const [r, color] of [
     [441, "#a28c68"],
